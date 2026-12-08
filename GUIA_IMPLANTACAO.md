@@ -6,7 +6,7 @@ Projeto: **Lima Redator**
 Project ref: `xacuawtdrdqjoyxmkykg`  
 Região: `ca-central-1` (Canadá)  
 Bucket: `dataservice-condutor-enterprise` (privado)  
-Função planejada: `dc5-share`
+Edge Function ativa: `dc5-share`
 
 As migrações `dataservice_condutor_enterprise_6_0` e `dataservice_condutor_security_hardening_1` já foram aplicadas. O schema de dados está instalado. Não reaplique os scripts nesse projeto.
 
@@ -16,7 +16,7 @@ As migrações `dataservice_condutor_enterprise_6_0` e `dataservice_condutor_sec
 
 `config.js` já aponta para a URL do projeto e contém apenas a chave publicável `sb_publishable_*`. Essa chave pode ficar no navegador; a segurança depende das permissões e RLS. Nunca copie para o front-end chaves `sb_secret_*`, `service_role` ou senhas administrativas.
 
-Publique `index.html`, `assets/`, `config.js`, `manifest.webmanifest` e `sw.js` em uma origem HTTPS. Informe a origem exata (por exemplo, `https://arquivos.seudominio.com`) para concluir a allowlist CORS da função.
+A aplicação está publicada em `https://lima-virtual-pro.github.io/dataservice/`. A allowlist CORS da Edge Function já autoriza a origem `https://lima-virtual-pro.github.io` (o cabeçalho Origin não inclui o caminho `/dataservice/`).
 
 ## 3. Função de compartilhamento
 
