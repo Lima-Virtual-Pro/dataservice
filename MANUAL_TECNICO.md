@@ -1,4 +1,4 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.0
+# Manual Técnico — Dataservice Condutor Enterprise 6.0.1
 
 **Atualização:** 08/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
@@ -61,7 +61,19 @@ O schema dc5_private mantém helpers privilegiados e a allowlist de bootstrap. A
 
 Fluxo: front-end chama /rest/v1/rpc/dc5_create_workspace → wrapper SECURITY INVOKER → helper privado valida usuário → INSERT em dc5_workspaces → trigger cria dc5_members com role owner → resposta JSON retorna dados mínimos da organização.
 
-Testes SQL executados em 08/12/2026: sessão simulada da conta autorizada criou a organização e a associação owner; sessão simulada não autorizada foi recusada; transações de teste foram revertidas e contagens de organizações/membros permaneceram em zero. Isso valida a lógica no banco, mas não substitui o teste do navegador com o JWT real.
+Testes SQL iniciais em 08/12/2026: sessão simulada da conta autorizada criou organização e associação owner; sessão não autorizada foi recusada; a transação foi revertida. Em snapshot posterior do projeto, já havia 1 organização e 1 associação owner ativa criadas no uso do produto. A execução de QA desta versão também foi transacional e revertida, sem deixar membro de teste persistido. Os testes SQL não substituem o teste do navegador com JWT real.
+
+### Gestão de membros — patch 6.0.1
+
+- O front-end usa as RPCs públicas `dc5_list_workspace_members(uuid)` e `dc5_add_workspace_member_by_email(uuid,text,text)`.
+- Os wrappers públicos são `SECURITY INVOKER`; delegam a helpers em `dc5_private`, com `SECURITY DEFINER`, `search_path` vazio e validação de `auth.uid()`.
+- A consulta de e-mails da equipe é restrita a owner/admin; membros comuns recebem apenas a indicação de membro autorizado.
+- A associação procura uma conta Auth existente, não excluída e com e-mail confirmado. A interface não cria contas nem envia convites.
+- Owner pode atribuir admin/editor/viewer; admin pode atribuir apenas editor/viewer. Nenhum destes fluxos concede o papel owner.
+- O trigger de auditoria de `dc5_members` registra inclusão, atualização e remoção. A interface permite editar/bloquear e remover membros não proprietários, conforme o papel.
+- As funções não usam nem expõem `service_role`; não houve criação de tabela ou alteração das políticas RLS das demais aplicações.
+
+Teste transacional no banco: owner associou uma conta secundária por e-mail; a consulta retornou e-mail/papel/status; a conta viewer foi impedida de adicionar membros e de consultar e-mails. A transação foi revertida. A validação E2E no navegador com duas contas reais ainda está pendente.
 
 ## 5. Autenticação Google
 
@@ -127,7 +139,7 @@ Banco e objetos Storage exigem proteção e restauração conjunta. Um backup de
 - Sem criptografia ponta a ponta.
 - Sem retenção legal/hold automatizados.
 - Sem expurgo definitivo pela interface.
-- Sem convite automático por e-mail.
+- Sem convite automático por e-mail; a associação é feita por e-mail de conta já cadastrada.
 - Sem cobrança/licenciamento e limites de plano integrados ao produto.
 - Sem pentest, teste de carga ou restauração real comprovados.
 - Projeto Supabase em região canadense; transferência internacional requer avaliação LGPD e mecanismo válido.
@@ -141,6 +153,8 @@ Migrações aplicadas no projeto:
 - dataservice_google_oauth_bootstrap_access
 - dataservice_workspace_creation_authorized_rpc
 - dataservice_workspace_creation_rpc_security_hardening
+
+Patch SQL aplicado em 08/12/2026 (sem registro de migração Supabase separado): `sql/05_MEMBER_MANAGEMENT_BY_EMAIL.sql`.
 
 Não reaplicar scripts antigos em produção. Consultar o histórico de migrações antes de qualquer atualização.
 
