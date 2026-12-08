@@ -1,50 +1,47 @@
-# DATASERVICE CONDUTOR — ENTERPRISE 6.0 (LIMA REDATOR / HOMOLOGAÇÃO)
+# DATASERVICE CONDUTOR — ENTERPRISE 6.0
 
-Aplicação web para repositório documental privado, equipes, cotas, pastas, compartilhamento controlado e análise de armazenamento.
+Aplicação web para repositório documental privado, multi-organização, equipes, cotas, pastas, compartilhamento temporário, auditoria operacional e análise Smart Clean somente leitura.
 
-## Estado real da implantação — 08/12/2026
+## Estado da implantação — 08/12/2026
 
-- As migrações `dataservice_condutor_enterprise_6_0` e `dataservice_condutor_security_hardening_1` foram aplicadas ao projeto Supabase **Lima Redator** (`xacuawtdrdqjoyxmkykg`).
-- Foram criadas 6 tabelas `dc5_*`, todas com RLS, schema interno `dc5_private`, políticas específicas no Storage e bucket privado `dataservice-condutor-enterprise` (50 MB por arquivo).
-- A Edge Function `dc5-share` está implantada, ativa e com `verify_jwt=false`; a função valida JWT nas operações administrativas e mantém links públicos sob token controlado. CORS está limitado à origem `https://lima-virtual-pro.github.io`.
-- A interface agora oferece login por e-mail/senha e botão Google. O fluxo Google usa PKCE; a ativação do provedor ainda depende de Client ID/Client Secret cadastrados diretamente no Supabase.
-- Foi adicionada a allowlist privada `dc5_private.dc5_bootstrap_admin_emails`. Ela está vazia até a confirmação do e-mail Google do primeiro proprietário. A política de criação de organizações agora permite somente e-mails explicitamente liberados ou proprietários/administradores já associados.
-- Não foram criadas organizações, pastas, arquivos ou compartilhamentos. Ainda não houve teste ponta a ponta com uma sessão real de usuário, upload/download real ou link público de compartilhamento. Portanto, esta versão permanece em **homologação parcial**.
+- Supabase Lima Redator conectado: xacuawtdrdqjoyxmkykg, região ca-central-1 (Canadá).
+- Seis tabelas dc5_* com RLS e schema interno dc5_private.
+- Bucket privado dedicado dataservice-condutor-enterprise.
+- Edge Function dc5-share ativa; CORS restrito ao domínio GitHub Pages.
+- Login Google com PKCE implementado, além de e-mail/senha.
+- Allowlist privada do primeiro proprietário configurada para onsite.limavirtual@gmail.com.
+- RPC de criação de organização com wrapper SECURITY INVOKER e helper privado SECURITY DEFINER.
+- Testes SQL simulados autorizados e não autorizados aprovados; transações revertidas e banco sem organizações de teste.
+- O usuário informou login Google funcional. Criação de organização ainda exige validação E2E em navegador real.
+- A interface recebeu correção de rolagem independente do menu e drawer mobile; publicação mais recente deve ser conferida no GitHub Pages Actions.
+- O produto permanece em homologação parcial, não liberado para documentos reais.
 
-## Região e privacidade
+## Documentação
 
-O projeto Supabase existente está na região `ca-central-1` (Canadá). Use somente dados fictícios durante a homologação. Antes de armazenar documentos reais, avalie transferência internacional de dados, bases legais, contratos e avisos de privacidade conforme LGPD.
+- [Manual do Usuário](MANUAL_DE_USO.md)
+- [Casos de Uso](CASOS_DE_USO.md)
+- [Manual Técnico](MANUAL_TECNICO.md)
+- [Guia de Implantação](GUIA_IMPLANTACAO.md)
+- [QA e Resultados](QA_RESULTADOS.md)
+- [Checklist de Produção](CHECKLIST_PRODUCAO.md)
+- [Termos de Uso](TERMOS_DE_USO.md)
+- [Política de Privacidade](POLITICA_DE_PRIVACIDADE.md)
+- [Matriz ASG/ODS](ASG_ODS.md)
+- [Avaliação Comercial e Valor de Mercado](MARKET_AND_PRICING.md)
+- [Smart Clean — Segurança e Limites](SMART_CLEAN_SEGURANCA.md)
 
-## Ativar o login Google
+## Recursos e limites
 
-1. No Google Cloud, crie um cliente OAuth do tipo **Aplicativo da Web**.
-2. Em **Origens JavaScript autorizadas**, adicione `https://lima-virtual-pro.github.io`.
-3. Em **URIs de redirecionamento autorizados**, adicione `https://xacuawtdrdqjoyxmkykg.supabase.co/auth/v1/callback`.
-4. No Supabase, abra Authentication → Providers → Google, habilite o provedor e informe o Client ID e o Client Secret. Não coloque o segredo em `config.js`.
-5. Em Authentication → URL Configuration, acrescente `https://lima-virtual-pro.github.io/dataservice/` à lista de Redirect URLs sem remover URLs de outros aplicativos do projeto compartilhado.
-6. Informe ao administrador o e-mail Google que será liberado como primeiro proprietário. A allowlist privada começa vazia.
+- Organizações e papéis owner/admin/editor/viewer.
+- Upload até 50 MiB por arquivo; cota inicial padrão de 1 GiB por organização.
+- Compartilhamento com validade de 1–168 horas e limite de 1–25 tentativas.
+- Smart Clean: até 5.000 registros, 300 candidatos e 512 MB por análise; somente leitura.
+- Não possui OCR, antivírus, E2EE, versionamento documental, workflow, assinatura digital, DLP, billing integrado ou expurgo definitivo.
 
-O Google OAuth é configurado no projeto Supabase compartilhado; não altere as demais configurações globais de Auth usadas por outros aplicativos.
+## Segurança e privacidade
 
-## Novidade 6.0 — Smart Clean
+O projeto Supabase está no Canadá. Use dados fictícios até formalizar LGPD e transferência internacional. Não publicar chaves secretas. O projeto é compartilhado com outras aplicações Lima Virtual; não alterar configurações globais sem avaliação de impacto.
 
-- Detecção de duplicados por hash SHA-256 em grupos de arquivos de mesmo tamanho.
-- Identificação indicativa de arquivos temporários/auxiliares por nome/extensão.
-- Identificação de itens na lixeira que continuam consumindo cota.
-- Relatório com contagem, volume potencial, classificação e exportação CSV.
-- Acesso restrito aos papéis `owner` e `admin`.
-- Proteção: itens com compartilhamento ativo ou compartilhamentos não verificáveis não entram na estimativa de recuperação.
-- Nenhuma exclusão automática ou definitiva.
+## Contato
 
-## Repositório documental: limites atuais
-
-O Supabase Storage guarda objetos binários e o Postgres guarda metadados, pastas, cotas, membros, compartilhamentos e auditoria. A 6.0 não possui histórico de versões documentais, antivírus, criptografia ponta a ponta, retenção imutável, OCR, workflow, assinatura digital ou backup/restauração ensaiados. O Storage não é um Git nem um repositório de código-fonte.
-
-## Instalação reproduzível
-
-1. `sql/01_SCHEMA_ENTERPRISE_LIMA_REDATOR.sql` — estrutura inicial, políticas e bucket.
-2. `sql/02_SECURITY_HARDENING.sql` — índices, política explícita de negação para clientes em `dc5_shares` e wrappers `SECURITY INVOKER` com implementações privilegiadas em `dc5_private`.
-3. `functions/dc5-share/index.ts` — função de compartilhamento; configurar `ALLOWED_ORIGINS` com a origem HTTPS exata do front-end antes de uso.
-4. `config.js` — contém somente URL e chave publicável do Supabase. Nunca adicionar `sb_secret`, `service_role` ou credenciais administrativas.
-
-O projeto Lima Redator já recebeu as duas migrações. Não execute os scripts novamente nele sem revisar o histórico de migrações.
+onsite.limavirtual@gmail.com
