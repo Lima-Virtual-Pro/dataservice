@@ -1,4 +1,4 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.0.2
+# Manual Técnico — Dataservice Condutor Enterprise 6.0.3
 
 **Atualização:** 08/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
@@ -96,7 +96,7 @@ Login não equivale a autorização. A conta precisa estar associada a uma organ
 4. RPC dc5_finalize_upload valida objeto e conclui o registro.
 5. Em falha, dc5_cancel_upload tenta cancelar a reserva.
 
-Downloads autenticados usam endpoint de objeto privado. Itens na lixeira continuam consumindo cota. A versão atual não oferece exclusão definitiva pelo painel.
+Downloads autenticados usam endpoint de objeto privado. Itens na lixeira continuam consumindo cota. Arquivos não possuem exclusão definitiva pelo painel. O envio de arquivos à Lixeira exige três etapas (clique inicial, confirmação de nome/localização e digitação de `EXCLUIR`). Pastas possuem ação de exclusão permanente apenas quando vazias; a interface calcula arquivos vinculados e subpastas, bloqueia exclusão em cascata e bloqueia a operação se o inventário estiver truncado. A exclusão de pasta usa a política RLS `dc5_folders_delete`, é protegida pelas chaves estrangeiras `NO ACTION` e dispara o gatilho `dc5_folder_audit`.
 
 ## 7. Compartilhamento temporário com e-mail autorizado
 
@@ -183,3 +183,17 @@ Não reaplicar scripts antigos em produção. Consultar o histórico de migraç�
 
 ---
 Este manual descreve a arquitetura e o estado conhecido em 08/12/2026. Atualizar após cada migração ou mudança de infraestrutura.
+
+
+## 12. Proteção contra exclusão acidental — patch 6.0.3
+
+- A primeira confirmação é o clique explícito no botão de exclusão.
+- A segunda confirmação exibe nome e localização; em pastas, inclui a contagem de arquivos (inclusive na Lixeira) e subpastas.
+- A terceira confirmação exige a digitação exata de `EXCLUIR`.
+- Arquivos são marcados como `trashed` pela RPC existente `dc5_set_file_trashed`; não há expurgo definitivo de arquivos.
+- Pastas só são excluídas quando não existem arquivos referenciando a pasta ou suas descendentes e não existem subpastas. As FKs existentes usam `NO ACTION`, fornecendo uma segunda barreira no banco.
+- A contagem usa o inventário carregado; se qualquer tabela atingir o limite de 1.000 linhas, a exclusão de pastas é bloqueada por segurança.
+- A política RLS `dc5_folders_delete` autoriza apenas papéis owner/admin/editor. O trigger `dc5_folder_audit` registra exclusões.
+- O estado local `S.deleting` impede execuções simultâneas por duplo clique na mesma sessão.
+
+A validação de navegador E2E permanece pendente; não declarar a experiência visual como homologada até testar arquivo, pasta vazia, pasta não vazia e cancelamento nas etapas 2 e 3.
