@@ -1,42 +1,58 @@
-# QA — Dataservice Condutor Enterprise 5.0
+# QA — Dataservice Condutor Enterprise 6.0 — Lima Redator
 
-**Data da execução:** 20/10/2026. **Status:** candidata para implantação controlada; **não homologada para produção empresarial**.
+**Data:** 08/12/2026  
+**Status:** homologação parcial de infraestrutura Supabase. Não liberado para documentos reais.
 
-## Evidências executadas neste ambiente
+## Implantação confirmada no Supabase
 
-| Verificação | Método | Resultado |
-|---|---|---|
-| Sintaxe do cliente | `node --check assets/app.js` | PASSOU |
-| Sintaxe/tipos da função de compartilhamento | `tsc --noEmit --target es2022 --lib es2022,dom` com declaração de `Deno` somente para verificação estática | PASSOU |
-| Segurança estática | `python tests/test_static_security.py` | 13 verificações PASSARAM |
-| Interface em desktop | Chromium/Playwright, HTML/CSS carregados em ambiente simulado, respostas Supabase simuladas | PASSOU |
-| Interface em Android (390 px) | Chromium/Playwright no viewport móvel simulado; largura horizontal conferida | PASSOU |
-| Fluxos simulados | Login, listar organização, membros, criar pasta, reservar/upload/finalizar arquivo, gerar link, abrir painel de auditoria | PASSOU |
-| JavaScript runtime em cenários simulados | Exceções do navegador monitoradas | Nenhuma exceção observada |
-| PDF do manual | ReportLab, renderização em imagem para inspeção | Criado e inspecionado (2 páginas) |
+| Verificação | Resultado |
+|---|---|
+| Migração `dataservice_condutor_enterprise_6_0` | Aplicada com sucesso |
+| Migração `dataservice_condutor_security_hardening_1` | Aplicada com sucesso |
+| Tabelas `dc5_*` | 6 criadas |
+| RLS | Ativado nas 6 tabelas |
+| Políticas nas tabelas Dataservice | 16 |
+| Políticas específicas em `storage.objects` | 2 |
+| Bucket `dataservice-condutor-enterprise` | Criado, privado |
+| Limite por objeto | 52.428.800 bytes (50 MiB) |
+| Funções privilegiadas | Implementações em `dc5_private`; wrappers públicos `SECURITY INVOKER` |
+| Acesso direto anônimo às tabelas | Negado nas verificações de privilégios |
+| Inserção direta de arquivos por `authenticated` | Negada; reserva via RPC autorizada |
+| Acesso direto de `authenticated` a `dc5_shares` | Negado |
+| Compartilhamento via Edge Function | Pendente de CORS/origem e implantação |
 
-**Limitação da execução visual:** as navegações do navegador automatizado para destinos locais/exteriores são bloqueadas pela política deste ambiente. Para o teste, HTML e JS foram injetados em uma página controlada e as chamadas HTTP foram interceptadas por um mock. **Isto não valida** HTTP real, Storage, Auth, RLS, Postgres ou a infraestrutura de produção.
+## Integridade de dados
 
-## Ações ainda NÃO executadas
+Após a implantação, as contagens de `dc5_workspaces`, `dc5_members`, `dc5_folders`, `dc5_files`, `dc5_shares`, `dc5_audit` e objetos no bucket dedicado estavam todas em zero. Nenhum dado de outras aplicações ou bucket existente foi migrado ou alterado intencionalmente.
 
-- O SQL **não** foi executado em uma instância Supabase e as políticas RLS **não** foram testadas no banco real.
-- A Edge Function **não** foi publicada, invocada em produção nem validada em ambiente Deno.
-- A cota concorrente e o contador de compartilhamentos dependem de transações reais; foram inspecionados estaticamente, não testados contra Postgres real.
-- Não houve teste de carga com centenas/milhares de usuários, pentest, revisão jurídica, backups ou restauração.
-- Não houve ensaio físico em Android nem avaliação de acessibilidade assistiva.
-- A migração dos dados da 4.0 não foi feita.
-- Não houve validação do plano/custos de armazenamento, rede, funções, transferência nem backups.
+## Security Advisor — estado observado
 
-## Riscos e limites residuais
+Após o hardening, o Security Advisor deixou de reportar os quatro RPCs `SECURITY DEFINER` públicos do Dataservice e deixou de reportar `dc5_shares` sem política. Permanecem avisos preexistentes do projeto:
+- MFA com opções insuficientes.
+- Proteção contra senhas vazadas desativada.
+- Uma tabela preexistente `public.divulgacerto_conversion_events` com RLS ativo e sem políticas.
 
-1. **Reserva de cota** protege concorrência na criação de uploads, mas operações interrompidas podem deixar reservas e objetos órfãos que exigem limpeza controlada pela infraestrutura.
-2. **Compartilhamento:** o contador registra tentativas autorizadas, não confirma bytes integralmente recebidos. Transferências já iniciadas podem continuar após a revogação.
-3. **Auditoria:** gravada por triggers, mas não imutável e não cobre todas as leituras autenticadas. Para exigências de auditoria formal, implantar logs de acesso, retenção e SIEM.
-4. **Disponibilidade:** depende do projeto Supabase, plano, limites e Edge Functions; falhas de rede podem interromper transferências. Não há upload resumível.
-5. **Limites de interface:** consulta de até 1.000 arquivos e pastas por organização (sem paginação); o produto não foi projetado para alta escala nesta edição.
-6. **Governança:** contas são habilitadas em Supabase Auth; associação à equipe usa UID, não há convite automático. Termos e política precisam de revisão pela organização.
-7. **PWA:** cacheia só aplicação estática, jamais documentos privados; não é modo offline de arquivos.
+Esses avisos são do projeto compartilhado e exigem avaliação própria; não foram alterados para evitar impacto em Lima Redator.
 
-## Critério de liberação
+## Testes locais herdados da edição 6.0
 
-Tratar como **bloqueador** qualquer falha em RLS, autorização por papel, segregação de organizações, reserva de cotas, download e revogação, inspeção de segredos, backup/restauração. Seguir `CHECKLIST_PRODUCAO.md`. Nenhuma garantia de segurança ou prontidão comercial é declarada sem essa evidência.
+| Verificação | Resultado declarado nos testes locais anteriores |
+|---|---|
+| Sintaxe JavaScript | PASSOU |
+| 18 verificações estáticas | PASSARAM |
+| Algoritmos Smart Clean e vetor SHA-256 | PASSARAM |
+| Fluxos de UI simulados desktop/mobile | PASSARAM |
+| Runtime errors nos fluxos simulados | Nenhuma exceção observada |
+
+## Não executado / pendências
+
+- Implantação da Edge Function `dc5-share` (aguarda origem HTTPS para CORS).
+- Teste de login com usuário real e teste de isolamento entre contas.
+- Upload/download real no Storage.
+- Links públicos com expiração, limite e revogação.
+- Teste de ponta a ponta de Smart Clean sobre objetos reais de homologação.
+- Pentest, teste de carga, backup/restauração real e análise de dependências.
+- Revisão LGPD e transferência internacional de dados.
+- Login Google; a interface atual usa e-mail/senha.
+
+**Conclusão:** o schema, as permissões e o bucket privado foram instalados e verificados. A homologação funcional ainda está incompleta; não usar com documentos reais ou dados sensíveis até concluir as pendências.

@@ -40,3 +40,16 @@
 - [ ] Contas de suporte/recuperação, procedimentos de senha e suporte documentados.
 - [ ] Teste em Android físico e desktop; PWA e navegação por HTTPS.
 - [ ] Revisão e aceite formal por TI, Segurança, Jurídico/Privacidade e operação.
+
+
+## Smart Clean — Enterprise 6.0 (somente leitura)
+
+- [ ] Menu Smart Clean aparece apenas para proprietário e administrador.
+- [ ] Inventário paginado limita-se a 5.000 registros e avisa quando truncado.
+- [ ] Hash SHA-256 confere objetos com mesmo tamanho; grupos que excedem 300 itens/512 MB são ignorados e informados.
+- [ ] Falhas de download não geram falsos positivos de duplicidade.
+- [ ] Links ativos e lista de compartilhamentos indisponível são tratados conservadoramente e excluídos da estimativa.
+- [ ] Exportação CSV corresponde ao relatório apresentado.
+- [ ] Inspeção de rede confirma somente leitura: nenhum DELETE, RPC de expurgo ou alteração de Storage/metadados.
+- [ ] Responsável valida retenção legal, necessidade operacional e backup antes de qualquer ação futura.
+- [ ] Custo de egress e impacto de memória do navegador foram medidos com volumes reais.

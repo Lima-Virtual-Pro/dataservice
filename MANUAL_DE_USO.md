@@ -45,3 +45,16 @@ Publique o front-end em HTTPS e abra em navegador Android atualizado. No menu do
 ## Recuperação, segurança e privacidade
 
 Seu administrador deve manter backups independentes **do banco e dos objetos Storage**, com teste de restauração. Restaurar o banco sem os objetos não restaura documentos. Contas comprometidas devem ter sessões revogadas no provedor. A aplicação não fornece recuperação local dos arquivos nem criptografia ponta a ponta. O texto de Termos e Política no painel é um modelo que deve ser adaptado pelo responsável por tratamento de dados.
+
+## Smart Clean — Limpeza Inteligente (novo na 6.0)
+
+1. Entre como proprietário ou administrador.
+2. Abra **Smart Clean** no menu lateral.
+3. Leia o aviso de transferência: a comparação SHA-256 baixa temporariamente grupos de arquivos com mesmo tamanho para o navegador, limitada a 300 itens candidatos e 512 MB por análise. Isso pode gerar consumo de tráfego no Supabase.
+4. Clique em **Iniciar análise do armazenamento** e confirme.
+5. Revise duplicados, temporários prováveis e itens na lixeira. Exporte o relatório CSV, se necessário.
+6. Não interprete “espaço potencial” como autorização de descarte. Verifique compartilhamentos, backup, necessidade operacional e prazos legais com o responsável pelos documentos.
+
+**Importante:** a versão 6.0 não exclui arquivos nem esvazia a lixeira. Nenhuma limpeza permanente ocorre pelo Smart Clean. O relatório é somente uma lista de revisão.
+
+Consulte `SMART_CLEAN_SEGURANCA.md` para detalhes técnicos, limites e recomendações.
