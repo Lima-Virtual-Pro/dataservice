@@ -25,3 +25,14 @@
 - Criadas 6 tabelas `dc5_*`, RLS, schema interno `dc5_private` e bucket privado dedicado.
 - Aplicado hardening: funções privilegiadas movidas para schema interno com wrappers públicos `SECURITY INVOKER`; índices de FKs e política de negação de acesso direto a `dc5_shares`.
 - A função `dc5-share` e os testes de ponta a ponta aguardam a origem HTTPS definitiva do front-end.
+
+## Ajustes de homologação e documentação — 08/12/2026
+
+- Adicionada RPC dedicada de criação de organização, com wrapper público SECURITY INVOKER e helper privilegiado no schema privado.
+- Autorização validada por allowlist de bootstrap ou papel owner/admin ativo.
+- Gatilho atribui papel owner ao criador.
+- Testes SQL simulados: cenário autorizado aprovado, cenário não autorizado bloqueado; transações revertidas.
+- Menu lateral atualizado com rolagem independente da navegação, drawer mobile com scrim e bloqueio da rolagem de fundo.
+- Atualizados Termos de Uso e Política de Privacidade na interface, com contato de suporte.
+- Publicados Manual do Usuário 6.0, Casos de Uso, Manual Técnico, minutas legais, matriz ASG/ODS, avaliação comercial e checklist de produção.
+- A homologação E2E real no navegador, teste de criação pela conta Google e demais gates de produção continuam pendentes.
