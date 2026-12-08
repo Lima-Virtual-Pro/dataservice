@@ -14,6 +14,8 @@ create table if not exists dc5_private.dc5_bootstrap_admin_emails (
     )
 );
 
+alter table dc5_private.dc5_bootstrap_admin_emails enable row level security;
+
 revoke all on table dc5_private.dc5_bootstrap_admin_emails
   from public, anon, authenticated;
 grant select, insert, update, delete on table dc5_private.dc5_bootstrap_admin_emails
