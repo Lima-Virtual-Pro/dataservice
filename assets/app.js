@@ -1,11 +1,11 @@
-/* Dataservice Condutor Enterprise 6.0.2 — email-bound share access; no administrative secrets. */
+/* Dataservice Condutor Enterprise 6.0.3 — three-step deletion protection; no administrative secrets. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
 const PUB=String(cfg.publishableKey||'');
 const READY=/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(API) && (/^sb_publishable_/.test(PUB)||/^eyJ/.test(PUB));
 const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024,OAUTH_VERIFIER_KEY='dc5_google_code_verifier';
-const S={session:null,user:null,workspaces:[],workspace:null,role:null,folder:null,folders:[],files:[],members:[],shares:[],sharesAvailable:false,audit:[],cleanReport:null,view:'overview',loading:false};
+const S={session:null,user:null,workspaces:[],workspace:null,role:null,folder:null,folders:[],files:[],members:[],shares:[],sharesAvailable:false,audit:[],cleanReport:null,view:'overview',loading:false,deleting:false};
 const ESC=document.createElement('span');
 const fmtSize=n=>{n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'};
 const fmtDate=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
@@ -63,6 +63,17 @@ function showTable(columns,rows){const div=$('results');div.replaceChildren();if
 function actions(...buttons){const w=node('div','row-actions');w.append(...buttons);return w}
 function fileLabel(item,isFolder){const wrap=node('div','table-name');wrap.append(node('span','filepic '+(isFolder?'folderpic':''),isFolder?'▣':'▤'));const txt=node('span',null,item.display_name||item.name);wrap.append(txt);return wrap}
 function checkName(name){if(!validName(name))throw Error('Nome inválido: até 150 caracteres, sem barras nem caracteres de controle.')}
+function folderPath(folderId){
+ if(!folderId)return 'Raiz';
+ const parts=[],seen=new Set();let id=folderId;
+ while(id&&!seen.has(id)){seen.add(id);const folder=S.folders.find(x=>x.id===id);if(!folder)break;parts.unshift(folder.name);id=folder.parent_id}
+ return parts.length?('Raiz / '+parts.join(' / ')):'Raiz';
+}
+function folderDeletionStats(folderId){
+ const ids=new Set([folderId]),queue=[folderId];
+ while(queue.length){const parent=queue.pop();for(const folder of S.folders){if(folder.parent_id===parent&&!ids.has(folder.id)){ids.add(folder.id);queue.push(folder.id)}}}
+ return {fileCount:S.files.filter(file=>ids.has(file.folder_id)).length,subfolderCount:ids.size-1,complete:S.folders.length<1000&&S.files.length<1000};
+}
 async function loadWorkspaces(){S.workspaces=await table('dc5_workspaces',{select:'id,name,created_by,quota_bytes,created_at',limit:100});const select=$('workspaceSelect');select.replaceChildren();for(const w of S.workspaces){const opt=node('option',null,w.name);opt.value=w.id;select.append(opt)}if(!S.workspaces.length){select.append(new Option('Nenhuma organização',''));S.workspace=null;S.role=null;setText('roleLabel','Sem organização');}else{const prev=S.workspace?.id;const selected=S.workspaces.find(x=>x.id===prev)||S.workspaces[0];S.workspace=selected;select.value=selected.id;}}
 async function loadScope(){if(!S.workspace){S.role=null;return}const ws=S.workspace.id;
  const [members,folders,files]=await Promise.all([
@@ -83,7 +94,7 @@ async function refreshView(){const v=S.view;const tableControls=['files','trash'
  if(!S.workspace){pageTitle('Nova organização','Crie uma organização para começar.');$('results').replaceChildren(node('div','empty','Crie sua primeira organização usando o botão no menu lateral.'));return}
  if(v==='overview'||v==='files')return renderFiles();if(v==='trash')return renderTrash();if(v==='members')return renderMembers();if(v==='shares')return renderShares();if(v==='audit')return renderAudit();if(v==='smartclean')return renderSmartClean()}
 function renderFiles(){pageTitle('Meus arquivos','Pastas e documentos acessíveis nesta organização.','GERENCIADOR DE ARQUIVOS');const q=$('search').value.toLowerCase();const folders=S.folders.filter(x=>x.parent_id===S.folder&&(x.name.toLowerCase().includes(q)));const files=S.files.filter(x=>x.status==='active'&&x.folder_id===S.folder&&((x.display_name+' '+x.description).toLowerCase().includes(q)));
- const rows=[...folders.map(f=>[elButton('▣ '+f.name,async()=>{S.folder=f.id;await refreshView()},'text-button'),fmtDate(f.created_at),'Pasta',actions(...(editable()?[elButton('Renomear',()=>renameFolder(f))]:[]))]),...files.map(f=>[fileLabel(f,false),fmtSize(f.size_bytes),fmtDate(f.updated_at),actions(elButton('Baixar',()=>downloadFile(f)),...(editable()?[elButton('Editar',()=>editFile(f)),elButton('Mover',()=>moveFile(f)),elButton('Compartilhar',()=>shareFile(f)),elButton('Lixeira',()=>trashFile(f), 'action danger')]:[]))])];
+ const rows=[...folders.map(f=>[elButton('▣ '+f.name,async()=>{S.folder=f.id;await refreshView()},'text-button'),fmtDate(f.created_at),'Pasta',actions(...(editable()?[elButton('Renomear',()=>renameFolder(f)),elButton('Excluir pasta (1/3)',()=>deleteFolder(f),'action danger')]:[]))]),...files.map(f=>[fileLabel(f,false),fmtSize(f.size_bytes),fmtDate(f.updated_at),actions(elButton('Baixar',()=>downloadFile(f)),...(editable()?[elButton('Editar',()=>editFile(f)),elButton('Mover',()=>moveFile(f)),elButton('Compartilhar',()=>shareFile(f)),elButton('Enviar à lixeira (1/3)',()=>trashFile(f), 'action danger')]:[]))])];
  showTable(['NOME','TAMANHO / DATA','MODIFICAÇÃO / TIPO','AÇÕES'],rows);}
 function renderTrash(){pageTitle('Lixeira','Arquivos recuperáveis, ainda contabilizados na cota.','RECUPERAÇÃO');const rows=S.files.filter(f=>f.status==='trashed'&&f.display_name.toLowerCase().includes($('search').value.toLowerCase())).map(f=>[fileLabel(f,false),fmtSize(f.size_bytes),fmtDate(f.updated_at),actions(...(editable()?[elButton('Restaurar',()=>restoreFile(f))]:[]))]);showTable(['ARQUIVO','TAMANHO','EXCLUÍDO EM','AÇÕES'],rows)}
 async function renderMembers(){pageTitle('Equipe e permissões','Associe contas existentes por e-mail, defina papéis e bloqueie ou remova acessos.','GESTÃO DA EQUIPE');let rows=[];if(manageable()){const members=asList(await rpc('dc5_list_workspace_members',{p_workspace_id:S.workspace.id}));rows=members.map(m=>{const canManage=m.role!=='owner'&&(S.role==='owner'||['editor','viewer'].includes(m.role));const controls=canManage?[elButton('Editar',()=>editMember(m)),elButton('Remover',()=>removeMember(m),'action danger')]:[];return [node('span','member-email',m.email||'Conta sem e-mail'),node('span','role-badge',m.role),m.active?'Ativo':'Bloqueado',actions(...controls)]})}else{rows=S.members.map(m=>[node('span','muted','Membro autorizado'),node('span','role-badge',m.role),m.active?'Ativo':'Bloqueado',actions()])}showTable(['E-MAIL / MEMBRO','PAPEL','STATUS','AÇÕES'],rows);if(manageable()){const toolbar=node('div','member-toolbar');toolbar.append(elButton('＋ Adicionar pelo e-mail',()=>addMember(),'outline'));toolbar.append(node('p','dialog-help','A conta precisa já existir no Supabase Auth e ter o e-mail confirmado. A lista de e-mails é restrita a proprietários e administradores.'));$('results').prepend(toolbar)}}
@@ -148,9 +159,43 @@ async function reload(){await loadWorkspaces();if(S.workspace)await loadScope();
 async function createWorkspace(){if(!S.user?.id)throw Error('Entre novamente para criar uma organização.');closeSidebar();formModal('Nova organização',[{id:'name',label:'Nome da organização',placeholder:'Minha empresa',max:100}],async v=>{const name=v.name.trim();if(name.length<3)throw Error('Informe ao menos três caracteres.');const ws=await rpc('dc5_create_workspace',{p_name:name});if(!ws||typeof ws!=='object'||!ws.id)throw Error('O servidor não confirmou a criação da organização. Atualize a página e tente novamente.');S.workspace=ws;},'Criar organização')}
 async function createFolder(){requireWorkspace();if(!editable())throw Error('Sem permissão.');formModal('Criar pasta',[{id:'name',label:'Nome da pasta',max:150}],async v=>{checkName(v.name);await addRow('dc5_folders',{workspace_id:S.workspace.id,parent_id:S.folder,name:v.name,created_by:S.user.id})},'Criar pasta')}
 async function renameFolder(f){formModal('Renomear pasta',[{id:'name',label:'Novo nome',value:f.name,max:150}],async v=>{checkName(v.name);await patchRow('dc5_folders',f.id,{name:v.name})})}
+async function deleteFolder(f){
+ if(!editable())throw Error('Sem permissão para excluir pastas.');
+ if(S.deleting)return;
+ S.deleting=true;
+ try{
+  if(!S.folders.some(x=>x.id===f.id))throw Error('A pasta não está mais disponível. Atualize a listagem.');
+  const stats=folderDeletionStats(f.id),location=folderPath(f.parent_id);
+  if(!stats.complete){alertMsg('Exclusão bloqueada: o inventário atingiu o limite de 1.000 registros e não foi possível confirmar todos os itens da pasta. Atualize ou reduza o inventário antes de tentar novamente.','error');return}
+  if(stats.fileCount||stats.subfolderCount){
+   alertMsg(`Exclusão bloqueada. Pasta: ${f.name} · Local: ${location} · Arquivos vinculados: ${stats.fileCount} · Subpastas: ${stats.subfolderCount}. Para evitar exclusão em cascata, esvazie a pasta e tente novamente.`,'error');
+   return;
+  }
+  if(!confirm(`2/3 — Revise os dados da pasta.\n\nPasta: ${f.name}\nLocalização: ${location}\nArquivos afetados: ${stats.fileCount}\nSubpastas afetadas: ${stats.subfolderCount}\n\nA pasta está vazia e será removida permanentemente. Deseja continuar?`))return;
+  const typed=prompt('3/3 — Confirmação final. Digite exatamente EXCLUIR para remover permanentemente esta pasta vazia:');
+  if(typed!=='EXCLUIR'){alertMsg('Operação cancelada. A pasta foi preservada.');return}
+  await req(`/rest/v1/dc5_folders?${filter('id','eq',f.id)}&${filter('workspace_id','eq',S.workspace.id)}`,{method:'DELETE'});
+  await reload();
+  alertMsg('Pasta vazia excluída e registrada na trilha de auditoria.');
+ }finally{S.deleting=false}
+}
 async function editFile(f){formModal('Editar informações',[{id:'name',label:'Nome',value:f.display_name,max:150},{id:'description',label:'Descrição',value:f.description||'',max:500,required:false}],async v=>{checkName(v.name);await patchRow('dc5_files',f.id,{display_name:v.name,description:v.description})})}
 async function moveFile(f){const options=[{value:'',label:'Raiz'},...S.folders.map(x=>({value:x.id,label:x.name}))];formModal('Mover arquivo',[{id:'folder',label:'Pasta de destino',type:'select',options}],async v=>{await patchRow('dc5_files',f.id,{folder_id:v.folder||null})})}
-async function trashFile(f){if(!confirm('Mover este arquivo para a lixeira?'))return;await rpc('dc5_set_file_trashed',{p_file_id:f.id,p_trashed:true});await reload()}
+async function trashFile(f){
+ if(!editable())throw Error('Sem permissão para excluir arquivos.');
+ if(S.deleting)return;
+ S.deleting=true;
+ try{
+  if(f.status!=='active')throw Error('Este arquivo não está mais ativo. Atualize a listagem.');
+  const location=folderPath(f.folder_id);
+  if(!confirm(`2/3 — Revise antes de continuar.\n\nArquivo: ${f.display_name}\nLocalização: ${location}\nTamanho: ${fmtSize(f.size_bytes)}\n\nA próxima etapa enviará o arquivo à Lixeira. Ele poderá ser restaurado depois. Deseja continuar?`))return;
+  const typed=prompt('3/3 — Confirmação final. Digite exatamente EXCLUIR para enviar este arquivo à Lixeira:');
+  if(typed!=='EXCLUIR'){alertMsg('Operação cancelada. O arquivo não foi alterado.');return}
+  await rpc('dc5_set_file_trashed',{p_file_id:f.id,p_trashed:true});
+  await reload();
+  alertMsg('Arquivo enviado à Lixeira. Ele poderá ser restaurado.');
+ }finally{S.deleting=false}
+}
 async function restoreFile(f){await rpc('dc5_set_file_trashed',{p_file_id:f.id,p_trashed:false});await reload()}
 async function downloadFile(f){const path=String(f.storage_path).split('/').map(encodeURIComponent).join('/');const blob=await req(`/storage/v1/object/authenticated/${BUCKET}/${path}`,{binary:true});saveBlob(blob,f.display_name);alertMsg('Download iniciado.')}
 async function uploadFiles(list){requireWorkspace();if(!editable())throw Error('Sem permissão para enviar arquivos.');if(!list?.length)return;busy(true);let ok=0;const errs=[];try{for(const file of Array.from(list)){
