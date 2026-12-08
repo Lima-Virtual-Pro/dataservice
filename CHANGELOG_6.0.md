@@ -36,3 +36,11 @@
 - Atualizados Termos de Uso e Política de Privacidade na interface, com contato de suporte.
 - Publicados Manual do Usuário 6.0, Casos de Uso, Manual Técnico, minutas legais, matriz ASG/ODS, avaliação comercial e checklist de produção.
 - A homologação E2E real no navegador, teste de criação pela conta Google e demais gates de produção continuam pendentes.
+
+
+## Testes funcionais reportados pelo usuário — 08/12/2026
+- Recuperação de arquivos enviados à lixeira: testada e aprovada pelo usuário.
+- Download de arquivo por link: testado pelo usuário.
+- Controle de quantidade/limite de downloads: testado pelo usuário.
+- Os resultados acima são validações informadas pelo usuário; não foram executados diretamente pelo agente.
+- Upload de arquivo, limite de 50 MiB, expiração/revogação de links, isolamento multi-organização e demais gates E2E permanecem pendentes.
