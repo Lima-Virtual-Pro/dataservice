@@ -1,4 +1,4 @@
-# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.1
+# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.2
 
 **Estado em 08/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
 A implementação funcional está avançada, mas os itens críticos de homologação e governança ainda exigem evidência.
@@ -40,6 +40,11 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 - [x] CORS limitado à origem do front-end.
 - [x] Tokens fortes, hash persistido, validade e limite de tentativas.
 - [x] Download por streaming sem URL assinada reutilizável.
+- [x] E-mail autorizado obrigatório no compartilhamento e validado no servidor.
+- [x] RPC antiga sem e-mail removida; RPC nova acessível somente por service_role.
+- [x] Links legados ainda utilizáveis revogados.
+- [x] QA transacional: e-mail divergente bloqueado, e-mail correto normalizado e limite preservado.
+- [ ] E2E publicado: e-mail divergente bloqueado, e-mail correto baixa, contador e revogação.
 - [x] Download por link e controle de quantidade/limite de downloads — testados pelo usuário.
 - [ ] Teste de expiração, revogação e token expirado.
 - [ ] Monitoramento e retenção de logs formalizados.
