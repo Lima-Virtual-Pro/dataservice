@@ -1,6 +1,6 @@
-# Dataservice Condutor Enterprise 6.0 — Manual do Usuário
+# Dataservice Condutor Enterprise 6.0.1 — Manual do Usuário
 
-**Versão documental:** 6.0 · **Atualização:** 08/12/2026  
+**Versão documental:** 6.0.1 · **Atualização:** 08/12/2026  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Suporte:** onsite.limavirtual@gmail.com
 
@@ -44,13 +44,15 @@ As permissões são verificadas no servidor e pelas políticas RLS do banco, nã
 
 ## 5. Associar membros à organização
 
-1. O administrador de infraestrutura deve criar primeiro a conta em **Supabase → Authentication → Users** ou confirmar que ela já existe.
-2. No Dataservice, abra **Equipe e permissões**.
-3. Selecione **Associar usuário existente**.
-4. Informe o UUID da conta Supabase Auth.
-5. Escolha o papel permitido e confirme.
+1. A pessoa deve possuir uma conta ativa no Supabase Auth e ter confirmado o e-mail, usando Google ou e-mail/senha.
+2. Entre no Dataservice com uma conta que tenha papel **owner** ou **admin** na organização.
+3. Abra **Equipe e permissões** e selecione **Adicionar pelo e-mail**.
+4. Informe o e-mail exato utilizado na conta do Dataservice.
+5. Escolha o papel permitido e confirme a associação.
 
-Esta edição não envia convite automático por e-mail nem permite criar contas Auth pelo menu. O administrador deve confirmar o UUID e o e-mail com o titular antes de associar a conta.
+A tela apresenta os e-mails da equipe apenas para owner/admin. Administradores podem atribuir **editor** ou **viewer**; somente o proprietário pode atribuir **admin**. O proprietário não pode ser removido ou rebaixado por este fluxo. Também é possível editar o papel, bloquear o acesso ou remover um membro. Remover o membro não exclui sua conta Auth nem documentos da organização.
+
+Esta edição não envia convite automático nem cria contas Auth. Se a conta ainda não existir ou não tiver e-mail confirmado, peça à pessoa que conclua o primeiro acesso e repita a associação.
 
 ## 6. Organizar e armazenar arquivos
 
