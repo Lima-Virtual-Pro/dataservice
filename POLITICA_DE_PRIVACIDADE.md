@@ -1,4 +1,4 @@
-# Política de Privacidade — Dataservice Condutor Enterprise 6.0
+# Política de Privacidade — Dataservice Condutor Enterprise 6.0.2
 
 **Versão preliminar:** 1.0 · **Data:** 08/12/2026  
 **Contato de privacidade e suporte:** onsite.limavirtual@gmail.com
@@ -18,6 +18,7 @@ A aplicação pode tratar:
 - conteúdo dos documentos enviados ao Storage;
 - eventos operacionais de auditoria;
 - metadados de compartilhamento: hash do token, arquivo, criador, prazo, limite, uso e revogação;
+- e-mail autorizado do destinatário, armazenado de forma normalizada junto ao compartilhamento para comparação no momento do download;
 - dados técnicos necessários à autenticação, hospedagem e funcionamento da infraestrutura, conforme logs dos provedores.
 
 Não inserir dados pessoais além do necessário à finalidade definida pelo controlador.
@@ -30,6 +31,7 @@ Os dados são utilizados para:
 - armazenar, organizar, consultar e baixar documentos;
 - controlar cotas e integridade de uploads;
 - criar, limitar, listar e revogar links temporários;
+- comparar o e-mail informado pelo destinatário com o endereço autorizado pelo criador do link antes de liberar o download;
 - registrar eventos operacionais e apoiar investigação de incidentes;
 - manter a segurança, disponibilidade e suporte;
 - cumprir obrigações legais e executar contratos.
@@ -51,9 +53,9 @@ O projeto Supabase conectado está na região ca-central-1, Canadá. A localiza�
 
 ## 6. Compartilhamento
 
-Dados podem ser processados por provedores necessários à hospedagem, autenticação, banco, armazenamento e entrega de documentos. Dentro de cada organização, usuários com associação ativa acessam dados conforme o papel. Links temporários podem permitir download a pessoas externas que possuam o token, dentro do prazo e limite definidos pelo usuário autorizado.
+Dados podem ser processados por provedores necessários à hospedagem, autenticação, banco, armazenamento e entrega de documentos. Dentro de cada organização, usuários com associação ativa acessam dados conforme o papel. Links temporários ficam associados a um e-mail autorizado informado pelo criador. Para solicitar o download, a pessoa que recebeu o link deve digitar o mesmo endereço; a comparação é feita no servidor antes da liberação e do incremento do contador. O sistema não envia e-mail, código ou OTP e não comprova que a pessoa controla a caixa postal. Quem tiver o link e souber o endereço autorizado ainda poderá tentar acessar o documento.
 
-O cliente deve revisar os links, não publicá-los em canais abertos e revogá-los quando necessário. Revogação não remove cópias já baixadas.
+O e-mail associado é visível na gestão dos compartilhamentos para perfis com permissão. O cliente deve revisar os links, não publicá-los em canais abertos e revogá-los quando necessário. Revogação não remove cópias já baixadas.
 
 ## 7. Retenção e eliminação
 
@@ -67,6 +69,7 @@ Controles atualmente implementados incluem:
 - bucket privado e autorização por organização/papel;
 - validação server-side da criação de organizações;
 - links temporários com token aleatório e hash persistido;
+- validação server-side do e-mail autorizado associado ao link, sem OTP ou comprovação de posse da caixa postal;
 - streaming de downloads compartilhados sem URL assinada reutilizável;
 - chave publicável no front-end, sem segredo administrativo.
 
