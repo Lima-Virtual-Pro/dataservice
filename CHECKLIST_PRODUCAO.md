@@ -1,4 +1,4 @@
-# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.2
+# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.3
 
 **Estado em 08/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
 A implementação funcional está avançada, mas os itens críticos de homologação e governança ainda exigem evidência.
