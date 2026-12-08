@@ -1,4 +1,4 @@
-# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0
+# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.1
 
 **Estado em 08/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
 A implementação funcional está avançada, mas os itens críticos de homologação e governança ainda exigem evidência.
@@ -11,7 +11,10 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 - [x] RPC de criação com validação no backend.
 - [x] Teste SQL autorizado cria workspace e associação owner.
 - [x] Teste SQL não autorizado é bloqueado.
+- [x] Associação por e-mail com autorização owner/admin no backend.
+- [x] Teste transacional: owner associa; viewer não adiciona nem consulta e-mails.
 - [ ] Login e criação confirmados em navegador real com JWT Google.
+- [ ] E2E da gestão de equipe publicada com duas contas reais (associar, editar, bloquear e remover).
 - [ ] Teste de isolamento entre organizações A e B.
 - [ ] MFA e proteção contra senhas vazadas avaliadas/configuradas sem prejudicar outros apps.
 - [ ] Processo de recuperação e revogação de sessão documentado.
