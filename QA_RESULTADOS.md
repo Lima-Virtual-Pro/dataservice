@@ -1,58 +1,107 @@
 # QA — Dataservice Condutor Enterprise 6.0 — Lima Redator
 
-**Data:** 08/12/2026  
-**Status:** homologação parcial de infraestrutura Supabase. Não liberado para documentos reais.
+**Atualização:** 08/12/2026  
+**Status geral:** homologação parcial. A lógica de criação de organização foi corrigida e testada no banco; a publicação da última interface e o teste com sessão Google real ainda precisam ser confirmados. Não liberar documentos reais de clientes.
 
-## Implantação confirmada no Supabase
+## 1. Ambiente confirmado
 
 | Verificação | Resultado |
 |---|---|
-| Migração `dataservice_condutor_enterprise_6_0` | Aplicada com sucesso |
-| Migração `dataservice_condutor_security_hardening_1` | Aplicada com sucesso |
-| Tabelas `dc5_*` | 6 criadas |
-| RLS | Ativado nas 6 tabelas |
-| Políticas nas tabelas Dataservice | 16 |
-| Políticas específicas em `storage.objects` | 2 |
-| Bucket `dataservice-condutor-enterprise` | Criado, privado |
-| Limite por objeto | 52.428.800 bytes (50 MiB) |
-| Funções privilegiadas | Implementações em `dc5_private`; wrappers públicos `SECURITY INVOKER` |
-| Acesso direto anônimo às tabelas | Negado nas verificações de privilégios |
-| Inserção direta de arquivos por `authenticated` | Negada; reserva via RPC autorizada |
-| Acesso direto de `authenticated` a `dc5_shares` | Negado |
-| Compartilhamento via Edge Function | Pendente de CORS/origem e implantação |
+| Projeto Supabase | Lima Redator — xacuawtdrdqjoyxmkykg |
+| Região | ca-central-1 (Canadá) |
+| Migração Enterprise 6.0 | Aplicada |
+| Security hardening | Aplicado |
+| Bootstrap Google/allowlist | Aplicado |
+| RPC de criação de organização | Aplicada |
+| Hardening da RPC | Aplicado |
+| Tabelas dc5_* | 6 tabelas com RLS |
+| Bucket dedicado | dataservice-condutor-enterprise, privado |
+| Limite de objeto | 50 MiB |
+| Edge Function dc5-share | Ativa, verify_jwt=false com validação interna para operações administrativas |
+| CORS | Limitado a https://lima-virtual-pro.github.io |
+| Contagem de organizações/membros/arquivos após testes | Zero; transações de teste revertidas |
 
-## Integridade de dados
+## 2. Autenticação e autorização
 
-Após a implantação, as contagens de `dc5_workspaces`, `dc5_members`, `dc5_folders`, `dc5_files`, `dc5_shares`, `dc5_audit` e objetos no bucket dedicado estavam todas em zero. Nenhum dado de outras aplicações ou bucket existente foi migrado ou alterado intencionalmente.
+- O usuário informou que o login Google está funcionando na interface.
+- A conta onsite.limavirtual@gmail.com existe no Supabase Auth, está confirmada e possui identidade Google vinculada.
+- O endereço está ativo na allowlist privada dc5_private.dc5_bootstrap_admin_emails.
+- Teste SQL com claims simulados da conta autorizada: is_bootstrap_admin() retornou true.
+- Não foi realizado login de navegador pelo agente; o teste E2E real permanece pendente.
 
-## Security Advisor — estado observado
+## 3. Correção de criação de organização
 
-Após o hardening, o Security Advisor deixou de reportar os quatro RPCs `SECURITY DEFINER` públicos do Dataservice e deixou de reportar `dc5_shares` sem política. Permanecem avisos preexistentes do projeto:
-- MFA com opções insuficientes.
-- Proteção contra senhas vazadas desativada.
-- Uma tabela preexistente `public.divulgacerto_conversion_events` com RLS ativo e sem políticas.
+Foi identificada fragilidade no fluxo de INSERT direto pela interface com retorno de representação. A operação foi migrada para uma RPC dedicada:
 
-Esses avisos são do projeto compartilhado e exigem avaliação própria; não foram alterados para evitar impacto em Lima Redator.
+- public.dc5_create_workspace(text): wrapper SECURITY INVOKER exposto à API.
+- dc5_private.create_workspace(text): helper SECURITY DEFINER no schema privado, com validação de auth.uid(), nome e papel/allowlist.
+- Gatilho dc5_bootstrap_owner: associa o criador como owner na mesma transação.
+- anon não possui EXECUTE na RPC pública.
+- A verificação de segurança deixou de reportar a RPC pública como SECURITY DEFINER após o hardening.
 
-## Testes locais herdados da edição 6.0
+### Testes executados no banco
 
-| Verificação | Resultado declarado nos testes locais anteriores |
+| Cenário | Resultado |
 |---|---|
-| Sintaxe JavaScript | PASSOU |
-| 18 verificações estáticas | PASSARAM |
-| Algoritmos Smart Clean e vetor SHA-256 | PASSARAM |
-| Fluxos de UI simulados desktop/mobile | PASSARAM |
-| Runtime errors nos fluxos simulados | Nenhuma exceção observada |
+| Conta allowlisted executa RPC | PASSOU |
+| Organização criada no teste | 1 dentro da transação |
+| Associação owner ativa criada pelo gatilho | 1 dentro da transação |
+| Conta simulada não autorizada | Bloqueada |
+| Rollback do teste | Confirmado |
+| Contagens finais de organizações e membros | 0 |
 
-## Não executado / pendências
+**Limite:** são testes SQL com claims simulados, não prova de funcionamento da sessão Google real no navegador.
 
-- Implantação da Edge Function `dc5-share` (aguarda origem HTTPS para CORS).
-- Teste de login com usuário real e teste de isolamento entre contas.
-- Upload/download real no Storage.
-- Links públicos com expiração, limite e revogação.
-- Teste de ponta a ponta de Smart Clean sobre objetos reais de homologação.
-- Pentest, teste de carga, backup/restauração real e análise de dependências.
-- Revisão LGPD e transferência internacional de dados.
-- Login Google; a interface atual usa e-mail/senha.
+## 4. Interface e publicação
 
-**Conclusão:** o schema, as permissões e o bucket privado foram instalados e verificados. A homologação funcional ainda está incompleta; não usar com documentos reais ou dados sensíveis até concluir as pendências.
+Foram enviados ao GitHub:
+- chamada da RPC dedicada em createWorkspace;
+- atualização do cache do service worker;
+- rolagem independente da área de navegação;
+- drawer mobile sobreposto com scrim e bloqueio da rolagem do corpo;
+- contato de suporte no menu;
+- Termos de Uso e Política de Privacidade ampliados na interface.
+
+O GitHub Actions deve concluir a publicação do commit mais recente. O teste visual e funcional no endereço público deve ser repetido após a publicação. A captura do usuário ainda mostra “Nenhuma organização”; portanto, a liberação final da criação não deve ser declarada até o teste real confirmar a criação.
+
+## 5. Security Advisor
+
+Avisos ativos no projeto Supabase compartilhado:
+- opções de MFA insuficientes;
+- proteção contra senhas vazadas desativada.
+
+Os avisos são de configuração Auth do projeto compartilhado. Não foram alterados para evitar impacto em outras aplicações. A decisão e a configuração de produção precisam ser tratadas pelo administrador do projeto.
+
+## 6. Recursos implantados
+
+- Autenticação Supabase com fluxo Google PKCE na interface.
+- Organizações e papéis com RLS.
+- Storage privado dedicado.
+- Upload com reserva/finalização/cancelamento.
+- Compartilhamento por token e Edge Function.
+- Lixeira e restauração.
+- Auditoria operacional.
+- Smart Clean somente leitura.
+- PWA e interface responsiva.
+
+## 7. Testes ainda pendentes
+
+- [ ] Login Google real no domínio publicado, com confirmação do e-mail retornado.
+- [ ] Criar organização pelo botão usando a conta administradora real.
+- [ ] Confirmar seletor de organização e papel owner após criação.
+- [ ] Tentar criar organização com usuário sem allowlist e sem papel admin/owner.
+- [ ] Isolamento entre duas organizações e duas contas.
+- [ ] Upload/download real, concorrência, limite de 50 MiB e falha de rede.
+- [ ] Compartilhamento real: validade, limite, revogação e token expirado.
+- [ ] Smart Clean em acervo fictício e medição de egress/memória.
+- [ ] Teste Android físico e desktop após publicação.
+- [ ] Pentest e análise de dependências.
+- [ ] Teste de carga e observabilidade.
+- [ ] Backup e restauração do banco e dos objetos Storage.
+- [ ] Revisão jurídica LGPD, DPA, transferência internacional e retenção.
+- [ ] Implementação de billing, planos e limites comerciais.
+- [ ] Aceite formal de produção.
+
+## 8. Conclusão
+
+A infraestrutura Supabase e o mecanismo de autorização de criação foram reforçados e passaram nos testes SQL simulados. O login Google foi reportado como funcional pelo usuário. A criação de organização ainda não está homologada no navegador real, e a captura mais recente indica que o problema permanece no ambiente do usuário. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
