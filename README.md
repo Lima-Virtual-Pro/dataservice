@@ -1,4 +1,4 @@
-# DATASERVICE CONDUTOR — ENTERPRISE 6.0
+# DATASERVICE CONDUTOR — ENTERPRISE 6.0.1
 
 Aplicação web para repositório documental privado, multi-organização, equipes, cotas, pastas, compartilhamento temporário, auditoria operacional e análise Smart Clean somente leitura.
 
@@ -11,7 +11,10 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Login Google com PKCE implementado, além de e-mail/senha.
 - Allowlist privada do primeiro proprietário configurada para onsite.limavirtual@gmail.com.
 - RPC de criação de organização com wrapper SECURITY INVOKER e helper privado SECURITY DEFINER.
-- Testes SQL simulados autorizados e não autorizados aprovados; transações revertidas e banco sem organizações de teste.
+- Gestão de membros por e-mail: RPCs SECURITY INVOKER com helpers privados, consulta de e-mails restrita a owner/admin e associação apenas de contas Auth confirmadas.
+- Patch SQL `sql/05_MEMBER_MANAGEMENT_BY_EMAIL.sql` aplicado; sem nova tabela e sem alteração de Auth global.
+- Testes SQL transacionais da criação e da gestão de membros aprovados; cada transação de QA foi revertida.
+- Snapshot atual verificado após uso do produto: 1 organização e 1 associação owner ativa; nenhum membro de teste persistido.
 - O usuário informou login Google funcional. Criação de organização ainda exige validação E2E em navegador real.
 - A interface recebeu correção de rolagem independente do menu e drawer mobile; publicação mais recente deve ser conferida no GitHub Pages Actions.
 - O usuário confirmou teste de recuperação da lixeira, download por link e controle de quantidade/limite de downloads.
