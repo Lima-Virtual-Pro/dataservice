@@ -1,4 +1,4 @@
-# QA — Dataservice Condutor Enterprise 6.0 — Lima Redator
+# QA — Dataservice Condutor Enterprise 6.0.1 — Lima Redator
 
 **Atualização:** 08/12/2026  
 **Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
@@ -19,7 +19,7 @@
 | Limite de objeto | 50 MiB |
 | Edge Function dc5-share | Ativa, verify_jwt=false com validação interna para operações administrativas |
 | CORS | Limitado a https://lima-virtual-pro.github.io |
-| Contagem de organizações/membros/arquivos após testes | Zero; transações de teste revertidas |
+| Contagem após os testes iniciais | Zero; transações revertidas naquele momento |
 
 ## 2. Autenticação e autorização
 
@@ -74,6 +74,28 @@ O GitHub Actions deve concluir a publicação do commit mais recente. O teste vi
 
 Esses resultados foram informados pelo usuário; não foram executados diretamente pelo agente. Não implicam aprovação de upload de 50 MiB, concorrência, expiração, revogação ou isolamento entre organizações.
 
+## 4.1 Gestão de membros por e-mail — patch 6.0.1
+
+### Implementação
+- Associação de conta existente pelo e-mail, sem exigir UUID do Supabase Auth.
+- Consulta dos e-mails da equipe restrita a owner/admin.
+- Owner pode atribuir admin/editor/viewer; admin apenas editor/viewer.
+- Edição/bloqueio e remoção de membros não proprietários na interface.
+- Contas inexistentes, excluídas ou sem e-mail confirmado são recusadas; não há convite automático.
+
+### Testes SQL executados nesta atualização
+| Cenário | Resultado |
+|---|---|
+| Owner associa conta secundária existente por e-mail | **PASSOU** |
+| Listagem retorna e-mail, papel e status para owner | **PASSOU** |
+| Viewer tenta adicionar membro | **BLOQUEADO** |
+| Viewer tenta consultar e-mails da equipe | **BLOQUEADO** |
+| Rollback da transação de QA | **CONFIRMADO** |
+
+O teste utilizou uma organização e contas Auth já existentes em transação revertida. Snapshot do banco após a operação: 1 organização e 1 associação owner ativa; nenhum membro de teste permaneceu. Não houve alteração persistente em memberships reais.
+
+**Pendente:** teste E2E da interface publicada com duas contas reais, incluindo edição, bloqueio, remoção e confirmação de que a segunda conta visualiza apenas a organização em que foi associada.
+
 ## 5. Security Advisor
 
 Avisos ativos no projeto Supabase compartilhado:
@@ -92,6 +114,7 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 - Lixeira e restauração.
 - Auditoria operacional.
 - Smart Clean somente leitura.
+- Gestão de equipe por e-mail com autorização no banco.
 - PWA e interface responsiva.
 
 ## 7. Testes ainda pendentes
@@ -101,6 +124,7 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 - [ ] Confirmar seletor de organização e papel owner após criação.
 - [ ] Tentar criar organização com usuário sem allowlist e sem papel admin/owner.
 - [ ] Isolamento entre duas organizações e duas contas.
+- [ ] E2E no navegador: associar, editar, bloquear e remover membro usando duas contas reais.
 - [x] Download por link de arquivo — testado pelo usuário.
 - [x] Controle de quantidade/limite de downloads — testado pelo usuário.
 - [x] Recuperação de arquivos da lixeira — testada pelo usuário.
@@ -117,4 +141,4 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 
 ## 8. Conclusão
 
-A infraestrutura Supabase e o mecanismo de autorização de criação passaram nos testes SQL simulados. O usuário também reportou a recuperação da lixeira, o download por link e o teste do limite/quantidade de downloads. O login Google foi reportado como funcional. A criação de organização pela sessão real, o upload e os demais testes E2E ainda precisam ser confirmados. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
+A infraestrutura Supabase, a autorização de criação e a gestão de membros por e-mail passaram nos testes SQL transacionais. O usuário também reportou a recuperação da lixeira, o download por link e o teste do limite/quantidade de downloads. O login Google foi reportado como funcional. A criação pela sessão real, o upload e os testes E2E da nova tela de equipe ainda precisam ser confirmados. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
