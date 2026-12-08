@@ -14,6 +14,8 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Testes SQL simulados autorizados e não autorizados aprovados; transações revertidas e banco sem organizações de teste.
 - O usuário informou login Google funcional. Criação de organização ainda exige validação E2E em navegador real.
 - A interface recebeu correção de rolagem independente do menu e drawer mobile; publicação mais recente deve ser conferida no GitHub Pages Actions.
+- O usuário confirmou teste de recuperação da lixeira, download por link e controle de quantidade/limite de downloads.
+- Upload de 50 MiB, expiração/revogação, isolamento, criação de organização com JWT real e demais gates continuam pendentes.
 - O produto permanece em homologação parcial, não liberado para documentos reais.
 
 ## Documentação
