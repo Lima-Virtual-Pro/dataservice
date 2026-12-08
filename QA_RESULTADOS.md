@@ -1,7 +1,7 @@
 # QA — Dataservice Condutor Enterprise 6.0 — Lima Redator
 
 **Atualização:** 08/12/2026  
-**Status geral:** homologação parcial. A lógica de criação de organização foi corrigida e testada no banco; a publicação da última interface e o teste com sessão Google real ainda precisam ser confirmados. Não liberar documentos reais de clientes.
+**Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
 
 ## 1. Ambiente confirmado
 
@@ -64,6 +64,16 @@ Foram enviados ao GitHub:
 
 O GitHub Actions deve concluir a publicação do commit mais recente. O teste visual e funcional no endereço público deve ser repetido após a publicação. A captura do usuário ainda mostra “Nenhuma organização”; portanto, a liberação final da criação não deve ser declarada até o teste real confirmar a criação.
 
+### Testes funcionais reportados pelo usuário — 08/12/2026
+
+| Cenário | Resultado | Evidência/escopo |
+|---|---|---|
+| Recuperar arquivo da lixeira | **Aprovado pelo usuário** | Arquivos enviados à lixeira puderam ser recuperados. |
+| Download por link de arquivo | **Testado pelo usuário** | O link gerado permitiu baixar o arquivo. |
+| Quantidade/limite de downloads | **Testado pelo usuário** | O controle de quantidade de downloads foi exercitado no ambiente. O comportamento em cenários de expiração e revogação ainda precisa de teste separado. |
+
+Esses resultados foram informados pelo usuário; não foram executados diretamente pelo agente. Não implicam aprovação de upload de 50 MiB, concorrência, expiração, revogação ou isolamento entre organizações.
+
 ## 5. Security Advisor
 
 Avisos ativos no projeto Supabase compartilhado:
@@ -91,8 +101,11 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 - [ ] Confirmar seletor de organização e papel owner após criação.
 - [ ] Tentar criar organização com usuário sem allowlist e sem papel admin/owner.
 - [ ] Isolamento entre duas organizações e duas contas.
-- [ ] Upload/download real, concorrência, limite de 50 MiB e falha de rede.
-- [ ] Compartilhamento real: validade, limite, revogação e token expirado.
+- [x] Download por link de arquivo — testado pelo usuário.
+- [x] Controle de quantidade/limite de downloads — testado pelo usuário.
+- [x] Recuperação de arquivos da lixeira — testada pelo usuário.
+- [ ] Upload real, limite de 50 MiB, concorrência de cota e recuperação após falha de rede.
+- [ ] Compartilhamento: validade/expiração, revogação e token expirado (além dos testes de download já reportados).
 - [ ] Smart Clean em acervo fictício e medição de egress/memória.
 - [ ] Teste Android físico e desktop após publicação.
 - [ ] Pentest e análise de dependências.
@@ -104,4 +117,4 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 
 ## 8. Conclusão
 
-A infraestrutura Supabase e o mecanismo de autorização de criação foram reforçados e passaram nos testes SQL simulados. O login Google foi reportado como funcional pelo usuário. A criação de organização ainda não está homologada no navegador real, e a captura mais recente indica que o problema permanece no ambiente do usuário. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
+A infraestrutura Supabase e o mecanismo de autorização de criação passaram nos testes SQL simulados. O usuário também reportou a recuperação da lixeira, o download por link e o teste do limite/quantidade de downloads. O login Google foi reportado como funcional. A criação de organização pela sessão real, o upload e os demais testes E2E ainda precisam ser confirmados. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
