@@ -1,5 +1,16 @@
 # Changelog — Enterprise 6.0
 
+## Patch 6.0.1 — Gestão de equipe por e-mail (08/12/2026)
+- Substituída a associação manual por UUID por associação via e-mail de conta Auth existente e confirmada.
+- Incluídas RPCs públicas `dc5_list_workspace_members` e `dc5_add_workspace_member_by_email`, ambas `SECURITY INVOKER`, com helpers privados `SECURITY DEFINER` e validação de `auth.uid()`/papel.
+- E-mails da equipe retornados somente para owner/admin; viewer/editor não recebem e-mails por esta interface.
+- Owner pode atribuir admin/editor/viewer; admin somente editor/viewer. Papel owner não pode ser concedido, removido ou rebaixado pelo fluxo.
+- Adicionadas ações de edição/bloqueio e remoção de membros não proprietários, mantendo as políticas RLS existentes.
+- Teste SQL transacional: associação por e-mail aprovada; viewer impedido de adicionar membros e consultar e-mails; rollback confirmado.
+- Cache PWA atualizado para `dataservice-condutor-enterprise-v6-7-member-email`.
+- QA de navegador real com duas contas continua pendente; não declarar liberação comercial plena.
+
+
 ## Adicionado
 - Módulo Smart Clean, restrito a owner/admin.
 - Comparação SHA-256 local de grupos de arquivos ativos com o mesmo tamanho.
