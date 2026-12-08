@@ -1,4 +1,4 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.0.1
+# Manual Técnico — Dataservice Condutor Enterprise 6.0.2
 
 **Atualização:** 08/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
@@ -41,7 +41,7 @@ Tabelas principais:
 - public.dc5_members: associação entre usuário e organização, papel e status ativo.
 - public.dc5_folders: estrutura de pastas.
 - public.dc5_files: metadados, status, tamanho e caminho do objeto no Storage.
-- public.dc5_shares: hash do token, validade, limite, uso e revogação.
+- public.dc5_shares: hash do token, e-mail autorizado normalizado, validade, limite, uso e revogação.
 - public.dc5_audit: eventos operacionais.
 
 O schema dc5_private mantém helpers privilegiados e a allowlist de bootstrap. A tabela dc5_private.dc5_bootstrap_admin_emails não é legível pelo navegador. O endereço onsite.limavirtual@gmail.com foi incluído e confirmado como ativo para o primeiro proprietário.
@@ -98,18 +98,26 @@ Login não equivale a autorização. A conta precisa estar associada a uma organ
 
 Downloads autenticados usam endpoint de objeto privado. Itens na lixeira continuam consumindo cota. A versão atual não oferece exclusão definitiva pelo painel.
 
-## 7. Compartilhamento temporário
+## 7. Compartilhamento temporário com e-mail autorizado
 
-A Edge Function dc5-share:
+A Edge Function `dc5-share` (versão 2):
 - limita CORS à origem https://lima-virtual-pro.github.io;
-- valida JWT no próprio handler para create, list e revoke;
+- valida JWT no próprio handler para ações administrativas;
+- na criação, exige `recipientEmail`, normaliza com trim/lowercase e grava em `dc5_shares.recipient_email`;
 - cria token aleatório de 256 bits e armazena somente SHA-256;
-- limita validade a 1–168 horas e tentativas a 1–25;
-- usa RPC atômica dc5_consume_share;
+- limita validade a 1–168 horas e downloads a 1–25;
+- no consumo, exige token e e-mail informado pelo destinatário;
+- chama a RPC atômica `dc5_consume_share(text,text)`, que compara o e-mail normalizado, confirma o membro criador ainda ativo e o arquivo ativo, incrementa o contador sob lock e grava auditoria;
 - faz streaming do objeto privado sem emitir URL assinada reutilizável;
 - não revela token completo novamente após a criação.
 
-verify_jwt=false é intencional para permitir a rota pública consume; as ações administrativas verificam o JWT dentro da função. Não alterar essa configuração sem revisar o fluxo.
+A antiga RPC `dc5_consume_share(text)` foi removida. A nova RPC concede EXECUTE somente a `service_role`; `anon` e `authenticated` não podem chamá-la diretamente. Os dois links antigos que ainda estavam válidos foram revogados; demais registros históricos sem e-mail permanecem inutilizáveis pelo contrato novo.
+
+O front-end solicita o e-mail no momento da criação e apresenta um campo na página pública de download. O navegador envia o valor ao Edge Function, mas a comparação decisiva ocorre no banco, no servidor. E-mail é dado pessoal e fica armazenado associado ao compartilhamento, acessível na listagem somente aos perfis com permissão para administrar links.
+
+**Limitação de segurança:** não há envio de mensagem, OTP, magic link ou comprovação de posse da caixa postal. A regra confirma apenas que o texto digitado corresponde ao endereço armazenado. Uma pessoa que obtenha o link e conheça o e-mail autorizado ainda pode acessar. Para requisitos de identidade mais fortes, deve-se adicionar OTP ou autenticação do destinatário.
+
+`verify_jwt=false` continua intencional para permitir a rota pública de consumo; ações administrativas validam o JWT dentro da função. Não alterar essa configuração sem revisar o fluxo.
 
 ## 8. Smart Clean 6.0
 
