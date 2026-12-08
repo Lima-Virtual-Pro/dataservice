@@ -189,7 +189,7 @@ async function downloadShared(){const token=decodeURIComponent(location.hash.sli
   let name='arquivo-compartilhado';if(match)try{name=decodeURIComponent(match[1])}catch{}
   saveBlob(await res.blob(),name);alertMsg('Download autorizado.');
  }finally{busy(false)}}
-function bootstrap(){if(!READY)setText('setupNotice','Configuração pendente: edite config.js, instale o SQL e publique a função de compartilhamento.');
+function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase carregada. Entre com uma conta previamente habilitada e vinculada a uma organização.':'Configuração do Supabase incompleta: confira config.js, SQL e a função de compartilhamento.');
  const share=location.hash.startsWith('#share=');$('loginCard').hidden=share;$('shareCard').hidden=!share;
  $('loginForm').addEventListener('submit',safe(login));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
  $('downloadShared').addEventListener('click',safe(downloadShared));$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);$('shareCard').hidden=true;$('loginCard').hidden=false});
