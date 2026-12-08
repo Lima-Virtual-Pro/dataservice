@@ -1,4 +1,4 @@
-# Termos de Uso — Dataservice Condutor Enterprise 6.0
+# Termos de Uso — Dataservice Condutor Enterprise 6.0.2
 
 **Versão preliminar:** 1.0 · **Data:** 08/12/2026  
 **Canal de contato:** onsite.limavirtual@gmail.com
@@ -28,7 +28,7 @@ A licença, prazo, preço, número de usuários, cota de armazenamento, implanta
 Limites técnicos atuais da versão 6.0:
 - tamanho máximo por arquivo: 50 MiB;
 - cota padrão inicial: 1 GiB por organização, sujeita a ajuste;
-- links de compartilhamento: validade de 1 a 168 horas e limite de 1 a 25 tentativas;
+- links de compartilhamento: e-mail autorizado obrigatório, validade de 1 a 168 horas e limite de 1 a 25 downloads;
 - Smart Clean: inventário de até 5.000 registros, 300 arquivos candidatos e 512 MB transferidos por análise.
 
 Os limites podem ser alterados por atualização técnica ou por plano contratado, desde que comunicados e formalizados.
@@ -48,7 +48,7 @@ O cliente deve classificar os documentos, limitar os dados ao mínimo necessári
 
 O serviço armazena documentos no bucket privado e metadados no banco. O cliente deve manter cópias independentes dos documentos e verificar suas obrigações de retenção.
 
-Links externos são credenciais de acesso. Qualquer pessoa que detenha o link pode solicitar o download dentro do prazo e limite definidos. A revogação impede novas tentativas, mas não apaga cópias já baixadas. O cliente é responsável por escolher prazo, limite e canal de envio apropriados.
+Links externos são vinculados a um e-mail autorizado escolhido pelo usuário que cria o compartilhamento. Ao abrir o link, o destinatário deve digitar o mesmo endereço; a validação é realizada no servidor antes do download. O sistema não envia e-mail, código ou OTP e não comprova a posse da caixa postal. Quem tiver o link e conhecer o e-mail autorizado ainda poderá tentar acessar o documento. A revogação impede novos downloads, mas não apaga cópias já baixadas. O cliente é responsável por escolher prazo, limite, e-mail e canal de envio apropriados.
 
 ## 7. Smart Clean
 
