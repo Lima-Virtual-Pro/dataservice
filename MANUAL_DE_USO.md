@@ -1,6 +1,6 @@
-# Dataservice Condutor Enterprise 6.0.1 — Manual do Usuário
+# Dataservice Condutor Enterprise 6.0.2 — Manual do Usuário
 
-**Versão documental:** 6.0.1 · **Atualização:** 08/12/2026  
+**Versão documental:** 6.0.2 · **Atualização:** 08/12/2026  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Suporte:** onsite.limavirtual@gmail.com
 
@@ -74,12 +74,18 @@ Arquivos enviados à lixeira deixam de aparecer na listagem ativa e podem ser re
 ## 8. Compartilhamento externo
 
 1. No arquivo ativo, selecione **Compartilhar**.
-2. Defina validade de **1 a 168 horas**.
-3. Defina limite de **1 a 25 tentativas**.
+2. Informe o **e-mail autorizado** do destinatário. Esse endereço fica associado ao compartilhamento.
+3. Defina validade de **1 a 168 horas** e limite de **1 a 25 downloads**.
 4. Gere o link e copie-o imediatamente: o token completo só é exibido na criação.
-5. Em **Compartilhamentos**, consulte e revogue links quando necessário.
+5. Encaminhe o link ao destinatário por um canal seguro.
+6. Ao abrir o link, o destinatário deve digitar o mesmo e-mail informado na criação. O servidor compara o endereço normalizado com o que está associado ao token antes de autorizar o download.
+7. Em **Compartilhamentos**, owner/admin/editor autorizado pode consultar o e-mail vinculado e revogar o link.
 
-O link funciona como credencial: qualquer pessoa que o possua pode tentar obter o arquivo até expirar, ser revogado ou atingir o limite. A função transmite o arquivo por streaming e não entrega URL reutilizável do Storage. A contagem registra tentativas autorizadas; não prova que a transferência foi concluída. Uma cópia já baixada não pode ser revogada remotamente.
+**Importante:** este controle não envia e-mail, código ou OTP e não exige conta no Dataservice. A comparação do texto do endereço não comprova que a pessoa controla a caixa postal. Quem tiver o link e souber o e-mail autorizado poderá tentar acessar o arquivo. Para documentos que exijam prova de identidade, será necessário adicionar verificação por código enviado ao endereço ou autenticação forte.
+
+A validade, o limite de downloads e a revogação continuam ativos. A validação do e-mail ocorre no servidor, antes do incremento do contador. A função transmite o arquivo por streaming e não entrega URL reutilizável do Storage. Uma cópia já baixada não pode ser revogada remotamente.
+
+Os links antigos, gerados antes do vínculo por e-mail, foram invalidados durante a atualização. Gere novos links informando o destinatário.
 
 ## 9. Trilha de auditoria
 
