@@ -1,6 +1,6 @@
-# Dataservice Condutor Enterprise 6.0.2 — Manual do Usuário
+# Dataservice Condutor Enterprise 6.0.3 — Manual do Usuário
 
-**Versão documental:** 6.0.2 · **Atualização:** 08/12/2026  
+**Versão documental:** 6.0.3 · **Atualização:** 08/12/2026  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Suporte:** onsite.limavirtual@gmail.com
 
@@ -69,7 +69,17 @@ Não feche a aba durante o envio. Em caso de falha repetida, não tente reenviar
 
 ## 7. Lixeira e restauração
 
-Arquivos enviados à lixeira deixam de aparecer na listagem ativa e podem ser restaurados pelo menu **Lixeira**. Itens na lixeira continuam ocupando cota. A interface desta versão não oferece exclusão definitiva ou esvaziamento da lixeira.
+Arquivos enviados à lixeira deixam de aparecer na listagem ativa e podem ser restaurados pelo menu **Lixeira**. Itens na lixeira continuam ocupando cota. A interface não oferece exclusão definitiva de arquivos nem esvaziamento da lixeira.
+
+### Proteção contra exclusão acidental — três etapas
+Toda ação de exclusão exige três confirmações independentes:
+1. Clique inicial no botão **Enviar à lixeira (1/3)** para arquivos ou **Excluir pasta (1/3)** para pastas.
+2. Revise a confirmação que identifica o nome e a localização do item. Para pastas, a tela informa quantos arquivos e subpastas seriam afetados.
+3. Digite exatamente **EXCLUIR** na confirmação final.
+
+Arquivos são enviados à Lixeira e podem ser restaurados. Pastas só podem ser removidas permanentemente quando estiverem vazias. Se houver arquivos (inclusive arquivos já na Lixeira) ou subpastas, a operação é bloqueada; esvazie a pasta e remova as subpastas primeiro. Se o inventário atingir o limite de consulta, a exclusão também será bloqueada até que seja possível confirmar a contagem completa.
+
+O sistema bloqueia tentativas simultâneas de exclusão na mesma sessão e registra a remoção de pastas na trilha de auditoria.
 
 ## 8. Compartilhamento externo
 
