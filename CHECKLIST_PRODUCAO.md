@@ -1,55 +1,90 @@
-# Liberação para produção — matriz de aceite
+# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0
 
-**Status nesta entrega: NÃO HOMOLOGADO EM AMBIENTE REAL.** Itens abaixo exigem evidência local e assinatura do responsável técnico antes de dados de terceiros.
+**Estado em 08/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
+A implementação funcional está avançada, mas os itens críticos de homologação e governança ainda exigem evidência.
 
-## Segurança e autorização
+## 1. Autenticação e autorização
 
-- [ ] Projeto Supabase de homologação configurado; SQL executado sem erros.
-- [ ] Security Advisor e Performance Advisor examinados e achados corrigidos.
-- [ ] Bucket privado; RLS aplicado às tabelas e Storage; negar acessos entre organizações A e B.
-- [ ] Proprietário não pode perder papel por ação de administrador; administrador não pode elevar permissões indevidas.
-- [ ] Editor consegue trabalhar; leitor não consegue alterar, excluir, subir arquivos nem gerar link.
-- [ ] JWT inválido/expirado e usuário bloqueado não conseguem operar dados.
-- [ ] Chave secreta não aparece no repositório, nas requisições web ou no HTML.
-- [ ] CORS da Edge Function limitado a origens aprovadas; HTTP de produção redirecionado para HTTPS.
-- [ ] Cadastro público desabilitado, MFA e políticas Auth configuradas.
-- [ ] Política de retenção, LGPD, contato do controlador e termos revisados juridicamente.
+- [x] Login Google PKCE implementado na interface.
+- [x] Conta administrativa confirmada no Supabase Auth e identidade Google vinculada.
+- [x] E-mail de bootstrap ativo na allowlist privada.
+- [x] RPC de criação com validação no backend.
+- [x] Teste SQL autorizado cria workspace e associação owner.
+- [x] Teste SQL não autorizado é bloqueado.
+- [ ] Login e criação confirmados em navegador real com JWT Google.
+- [ ] Teste de isolamento entre organizações A e B.
+- [ ] MFA e proteção contra senhas vazadas avaliadas/configuradas sem prejudicar outros apps.
+- [ ] Processo de recuperação e revogação de sessão documentado.
 
-## Arquivos e concorrência
+## 2. Arquivos e Storage
 
-- [ ] Upload/baixar arquivos pequenos e de 50 MB (teste de fronteira); acima do limite bloqueado.
-- [ ] Upload concorrente de contas distintas no mesmo workspace reserva cota sem excedê-la.
-- [ ] Testar falha de rede/objeto órfão e o procedimento operacional de limpeza e liberação de cota.
-- [ ] Arquivos `uploading` e `trashed` respeitam status; somente ativos baixáveis.
-- [ ] Mover/renomear/restaurar arquivo preserva consistência e autorização.
-- [ ] Busca e paginação dimensionadas ao número real de arquivos (interface atual limita listagens).
-- [ ] Teste de carga com usuários, perfis, tamanho dos documentos e orçamento previstos — medir p95, erros 429/5xx, throughput, limites de Edge/Storage e recuperação.
+- [x] Bucket privado dedicado.
+- [x] RLS nas tabelas Dataservice.
+- [x] Limite técnico de 50 MiB por arquivo.
+- [x] Pipeline de reserva, upload e finalização implementado.
+- [ ] Upload/download real em navegador.
+- [ ] Teste de fronteira 50 MiB e rejeição acima do limite.
+- [ ] Concorrência de cota entre usuários.
+- [ ] Procedimento de objetos órfãos e reservas pendentes.
+- [ ] Teste de isolamento entre duas organizações.
+- [ ] Backup e restauração dos objetos Storage.
 
-## Compartilhamento e auditoria
+## 3. Compartilhamento e auditoria
 
-- [ ] Expiração, revogação e limite concorrente de tentativas de download validados no banco real.
-- [ ] Link compartilhado não expõe JWT nem chave de serviço; download é streaming via função e sem URL reutilizável.
-- [ ] Tentativa por link após a revogação é negada; arquivo já baixado não é revogável.
-- [ ] Logs de alterações de arquivos/pastas/membros verificáveis e protegidos de edição pelo cliente.
-- [ ] Logs de acesso autenticado, retenção e monitoramento externo definidos se exigidos pela organização.
+- [x] Edge Function dc5-share ativa.
+- [x] CORS limitado à origem do front-end.
+- [x] Tokens fortes, hash persistido, validade e limite de tentativas.
+- [x] Download por streaming sem URL assinada reutilizável.
+- [ ] Teste real de criação, consumo, expiração, limite e revogação.
+- [ ] Monitoramento e retenção de logs formalizados.
+- [ ] Definir se auditoria precisa ser exportada para SIEM ou armazenamento imutável.
 
-## Operação e continuidade
+## 4. Smart Clean
 
-- [ ] Backup automatizado e **restauração testada** para banco E objetos.
-- [ ] Monitoramento, alarmes, limitação de taxa por IP/token e plano de incidentes definidos.
-- [ ] Contas de suporte/recuperação, procedimentos de senha e suporte documentados.
-- [ ] Teste em Android físico e desktop; PWA e navegação por HTTPS.
-- [ ] Revisão e aceite formal por TI, Segurança, Jurídico/Privacidade e operação.
+- [x] Análise somente leitura.
+- [x] Limites de 5.000 registros, 300 candidatos e 512 MB por análise.
+- [x] Exportação CSV.
+- [ ] Teste com acervo fictício e duplicados conhecidos.
+- [ ] Medir egress, memória e tempo em volumes reais.
+- [ ] Definir política de uso razoável e aviso de custo.
 
+## 5. Interface e acessibilidade
 
-## Smart Clean — Enterprise 6.0 (somente leitura)
+- [x] Interface responsiva.
+- [x] Correção enviada para rolagem independente do menu lateral.
+- [x] Drawer mobile com scrim e bloqueio de rolagem de fundo.
+- [x] Contato de suporte no menu.
+- [ ] Validar no Android físico após publicação.
+- [ ] Validar em desktop e tablet.
+- [ ] Auditoria de acessibilidade WCAG 2.2 AA.
+- [ ] Testes de navegação por teclado e leitor de tela.
 
-- [ ] Menu Smart Clean aparece apenas para proprietário e administrador.
-- [ ] Inventário paginado limita-se a 5.000 registros e avisa quando truncado.
-- [ ] Hash SHA-256 confere objetos com mesmo tamanho; grupos que excedem 300 itens/512 MB são ignorados e informados.
-- [ ] Falhas de download não geram falsos positivos de duplicidade.
-- [ ] Links ativos e lista de compartilhamentos indisponível são tratados conservadoramente e excluídos da estimativa.
-- [ ] Exportação CSV corresponde ao relatório apresentado.
-- [ ] Inspeção de rede confirma somente leitura: nenhum DELETE, RPC de expurgo ou alteração de Storage/metadados.
-- [ ] Responsável valida retenção legal, necessidade operacional e backup antes de qualquer ação futura.
-- [ ] Custo de egress e impacto de memória do navegador foram medidos com volumes reais.
+## 6. LGPD, contratos e ASG
+
+- [x] Minutas de Termos de Uso e Política de Privacidade elaboradas.
+- [x] Região de armazenamento identificada: ca-central-1, Canadá.
+- [x] Matriz preliminar ASG/ODS elaborada sem alegar certificação.
+- [ ] Inserir razão social, CNPJ, endereço e representante do fornecedor.
+- [ ] Definir controlador, operador, suboperadores e DPA.
+- [ ] Formalizar mecanismo válido de transferência internacional conforme LGPD e Resolução CD/ANPD nº 19/2024.
+- [ ] Definir bases legais, retenção, eliminação, backups e direitos dos titulares.
+- [ ] Aprovação jurídica dos termos, política e contrato.
+- [ ] Plano de incidentes e procedimento de comunicação.
+- [ ] Indicadores ambientais, sociais e de governança com método e evidências.
+
+## 7. Comercialização e operação
+
+- [x] Avaliação preliminar de mercado e faixa indicativa do ativo de software.
+- [x] Manuais de usuário, casos de uso e técnico publicados no repositório.
+- [ ] Implementar planos, billing, renovação, cancelamento e bloqueio por inadimplência.
+- [ ] Automatizar limites de usuários e armazenamento por plano.
+- [ ] Definir preço final e custo por cliente/GB/egress.
+- [ ] Definir suporte, horário, SLA, RPO e RTO.
+- [ ] Obter 5–10 clientes-piloto e medir retenção, custo e satisfação.
+- [ ] Pentest, análise de dependências e teste de carga.
+- [ ] Backup/restauração ensaiados e monitoramento com alertas.
+- [ ] Aceite formal de TI, Segurança, Jurídico/Privacidade e negócio.
+
+## 8. Critério de liberação
+
+A liberação comercial só deve ocorrer após concluir os itens críticos de autenticação, autorização, isolamento, upload/download, compartilhamento, backup/restauração, LGPD/transferência internacional, contratos, billing e suporte. Itens não aplicáveis devem ser justificados e aprovados formalmente.
