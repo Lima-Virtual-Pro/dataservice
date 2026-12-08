@@ -5,15 +5,26 @@ Aplicação web para repositório documental privado, equipes, cotas, pastas, co
 ## Estado real da implantação — 08/12/2026
 
 - As migrações `dataservice_condutor_enterprise_6_0` e `dataservice_condutor_security_hardening_1` foram aplicadas ao projeto Supabase **Lima Redator** (`xacuawtdrdqjoyxmkykg`).
-- Foram criadas 6 tabelas `dc5_*`, todas com RLS, schema interno `dc5_private`, políticas específicas no Storage e bucket privado `dataservice-condutor-enterprise`.
-- O bucket foi criado privado e limita uploads a 50 MB por arquivo.
-- A função de compartilhamento `dc5-share` ainda aguarda a origem HTTPS definitiva do front-end para configurar CORS e ser implantada.
-- Não foram criadas organizações, usuários, pastas, arquivos ou compartilhamentos. Nenhum objeto foi enviado ao Storage.
-- Ainda não houve teste ponta a ponta com uma sessão real de usuário, upload/download real ou link público de compartilhamento. Portanto, esta versão está em **homologação parcial**, não liberada para dados reais de clientes.
+- Foram criadas 6 tabelas `dc5_*`, todas com RLS, schema interno `dc5_private`, políticas específicas no Storage e bucket privado `dataservice-condutor-enterprise` (50 MB por arquivo).
+- A Edge Function `dc5-share` está implantada, ativa e com `verify_jwt=false`; a função valida JWT nas operações administrativas e mantém links públicos sob token controlado. CORS está limitado à origem `https://lima-virtual-pro.github.io`.
+- A interface agora oferece login por e-mail/senha e botão Google. O fluxo Google usa PKCE; a ativação do provedor ainda depende de Client ID/Client Secret cadastrados diretamente no Supabase.
+- Foi adicionada a allowlist privada `dc5_private.dc5_bootstrap_admin_emails`. Ela está vazia até a confirmação do e-mail Google do primeiro proprietário. A política de criação de organizações agora permite somente e-mails explicitamente liberados ou proprietários/administradores já associados.
+- Não foram criadas organizações, pastas, arquivos ou compartilhamentos. Ainda não houve teste ponta a ponta com uma sessão real de usuário, upload/download real ou link público de compartilhamento. Portanto, esta versão permanece em **homologação parcial**.
 
 ## Região e privacidade
 
 O projeto Supabase existente está na região `ca-central-1` (Canadá). Use somente dados fictícios durante a homologação. Antes de armazenar documentos reais, avalie transferência internacional de dados, bases legais, contratos e avisos de privacidade conforme LGPD.
+
+## Ativar o login Google
+
+1. No Google Cloud, crie um cliente OAuth do tipo **Aplicativo da Web**.
+2. Em **Origens JavaScript autorizadas**, adicione `https://lima-virtual-pro.github.io`.
+3. Em **URIs de redirecionamento autorizados**, adicione `https://xacuawtdrdqjoyxmkykg.supabase.co/auth/v1/callback`.
+4. No Supabase, abra Authentication → Providers → Google, habilite o provedor e informe o Client ID e o Client Secret. Não coloque o segredo em `config.js`.
+5. Em Authentication → URL Configuration, acrescente `https://lima-virtual-pro.github.io/dataservice/` à lista de Redirect URLs sem remover URLs de outros aplicativos do projeto compartilhado.
+6. Informe ao administrador o e-mail Google que será liberado como primeiro proprietário. A allowlist privada começa vazia.
+
+O Google OAuth é configurado no projeto Supabase compartilhado; não altere as demais configurações globais de Auth usadas por outros aplicativos.
 
 ## Novidade 6.0 — Smart Clean
 
