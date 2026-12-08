@@ -192,7 +192,7 @@ A infraestrutura Supabase, a autorização de criação e a gestão de membros p
 | Fluxo de arquivo preserva RPC existente de envio à Lixeira | **VERIFICADO NO CÓDIGO** |
 | Pasta não vazia bloqueada antes da chamada DELETE | **VERIFICADO NO CÓDIGO** |
 | Bloqueio quando inventário atinge 1.000 linhas | **VERIFICADO NO CÓDIGO** |
-| Sintaxe JavaScript após patch | **PENDENTE DE EXECUÇÃO LOCAL** |
+| Sintaxe JavaScript de `assets/app.js` e `sw.js` (`node --check` e parser V8) | **PASSOU** |
 | Teste E2E visual no navegador publicado (arquivo, pasta vazia, pasta não vazia e cancelamento) | **PENDENTE** |
 
 Nenhum arquivo ou pasta real foi excluído durante esta atualização. Não foi executada mutação no banco de dados para esta funcionalidade.
