@@ -20,17 +20,32 @@ Publique `index.html`, `assets/`, `config.js`, `manifest.webmanifest` e `sw.js` 
 
 ## 3. Função de compartilhamento
 
-O código está em `functions/dc5-share/index.ts`. A função deve ser implantada com `verify_jwt=false`, pois a rota `consume` aceita links públicos com token forte. As operações administrativas (`create`, `list`, `revoke`) validam o JWT do usuário dentro da função e verificam sua associação à organização.
+O código está em `functions/dc5-share/index.ts`. A Edge Function `dc5-share` está implantada e ativa com `verify_jwt=false`, pois a rota `consume` aceita links públicos com token forte. As operações administrativas (`create`, `list`, `revoke`) validam o JWT do usuário dentro da função e verificam sua associação à organização.
 
-Antes de implantar, configure `ALLOWED_ORIGINS` com a origem HTTPS exata do front-end. Não use `*`. O runtime da Edge Function deve receber `SUPABASE_URL`, chave de servidor e chave publicável por variáveis gerenciadas pelo Supabase; essas credenciais nunca entram em `config.js` ou no ZIP público.
+CORS está limitado à origem HTTPS `https://lima-virtual-pro.github.io`; não use `*`. O runtime recebe as credenciais de servidor por variáveis gerenciadas pelo Supabase. Elas nunca entram em `config.js` ou no repositório público.
 
 O nome `dc5-share` foi escolhido para não sobrescrever nenhuma das Edge Functions já existentes no projeto.
 
-## 4. Autenticação e equipe
+## 4. Autenticação Google e equipe
 
-O Dataservice usa o Supabase Auth existente no projeto Lima Redator, mas a autorização aos documentos é independente: cada pessoa também precisa estar associada à organização em `dc5_members`. O login isoladamente não concede acesso aos arquivos de uma organização.
+A interface mantém e-mail/senha e inclui **Continuar com Google**. O fluxo Google usa Authorization Code com PKCE: o navegador gera e guarda o verificador na sessão, envia o desafio ao Supabase e troca o código retornado por uma sessão. Nenhum Client Secret do Google fica no front-end.
 
-Não alteramos provedores, configurações globais do Auth, usuários ou sessões das outras aplicações do projeto. A interface atual usa e-mail e senha; login Google ainda não foi incluído nesta edição.
+### Configuração do provedor
+
+1. No Google Cloud Console, crie um OAuth Client ID do tipo **Web application**.
+2. Em **Authorized JavaScript origins**, adicione `https://lima-virtual-pro.github.io`.
+3. Em **Authorized redirect URIs**, adicione `https://xacuawtdrdqjoyxmkykg.supabase.co/auth/v1/callback`.
+4. No Supabase Dashboard, abra Authentication → Providers → Google, habilite Google e cadastre Client ID e Client Secret.
+5. Em Authentication → URL Configuration, acrescente `https://lima-virtual-pro.github.io/dataservice/` à lista de Redirect URLs. Não remova endereços já cadastrados, pois o projeto Lima Redator é compartilhado com outras aplicações.
+6. Faça o teste em HTTPS, no mesmo navegador e aba em que o fluxo foi iniciado.
+
+### Autorização do Dataservice
+
+Autenticar com Google não concede automaticamente acesso aos documentos. O usuário precisa ter associação ativa em `dc5_members`.
+
+A allowlist inicial do proprietário fica em `dc5_private.dc5_bootstrap_admin_emails`, schema privado, sem acesso pelo navegador. Ela está vazia até que o administrador confirme o e-mail Google que será o primeiro proprietário. A política `dc5_ws_create` permite criação de organização apenas para e-mails liberados ou membros com papel `owner`/`admin`. Outros usuários precisam ser adicionados por um administrador a uma organização existente.
+
+A ativação do provedor Google é uma configuração do projeto Supabase compartilhado. Não altere os demais provedores, URLs globais ou opções de Auth usados por outros aplicativos.
 
 ## 5. Storage e limites
 
