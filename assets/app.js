@@ -1,4 +1,4 @@
-/* Dataservice Condutor Enterprise 6.0.1 — Smart Clean analysis-only; no administrative secrets. */
+/* Dataservice Condutor Enterprise 6.0.2 — email-bound share access; no administrative secrets. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
@@ -87,7 +87,7 @@ function renderFiles(){pageTitle('Meus arquivos','Pastas e documentos acessívei
  showTable(['NOME','TAMANHO / DATA','MODIFICAÇÃO / TIPO','AÇÕES'],rows);}
 function renderTrash(){pageTitle('Lixeira','Arquivos recuperáveis, ainda contabilizados na cota.','RECUPERAÇÃO');const rows=S.files.filter(f=>f.status==='trashed'&&f.display_name.toLowerCase().includes($('search').value.toLowerCase())).map(f=>[fileLabel(f,false),fmtSize(f.size_bytes),fmtDate(f.updated_at),actions(...(editable()?[elButton('Restaurar',()=>restoreFile(f))]:[]))]);showTable(['ARQUIVO','TAMANHO','EXCLUÍDO EM','AÇÕES'],rows)}
 async function renderMembers(){pageTitle('Equipe e permissões','Associe contas existentes por e-mail, defina papéis e bloqueie ou remova acessos.','GESTÃO DA EQUIPE');let rows=[];if(manageable()){const members=asList(await rpc('dc5_list_workspace_members',{p_workspace_id:S.workspace.id}));rows=members.map(m=>{const canManage=m.role!=='owner'&&(S.role==='owner'||['editor','viewer'].includes(m.role));const controls=canManage?[elButton('Editar',()=>editMember(m)),elButton('Remover',()=>removeMember(m),'action danger')]:[];return [node('span','member-email',m.email||'Conta sem e-mail'),node('span','role-badge',m.role),m.active?'Ativo':'Bloqueado',actions(...controls)]})}else{rows=S.members.map(m=>[node('span','muted','Membro autorizado'),node('span','role-badge',m.role),m.active?'Ativo':'Bloqueado',actions()])}showTable(['E-MAIL / MEMBRO','PAPEL','STATUS','AÇÕES'],rows);if(manageable()){const toolbar=node('div','member-toolbar');toolbar.append(elButton('＋ Adicionar pelo e-mail',()=>addMember(),'outline'));toolbar.append(node('p','dialog-help','A conta precisa já existir no Supabase Auth e ter o e-mail confirmado. A lista de e-mails é restrita a proprietários e administradores.'));$('results').prepend(toolbar)}}
-function renderShares(){pageTitle('Compartilhamentos','Links sob controle do servidor, com prazo e limite de tentativas de download.','CONTROLE DE LINKS');if(!editable()){$('results').replaceChildren(node('div','empty','Somente perfis de edição podem gerenciar compartilhamentos.'));return}const rows=S.shares.map(s=>[node('span','breakall',s.file_id),fmtDate(s.expires_at),`${s.used_downloads} / ${s.max_downloads}`,s.revoked_at?'Revogado':(new Date(s.expires_at)<=new Date()?'Expirado':'Ativo'),actions(...(!s.revoked_at?[elButton('Revogar',()=>revokeShare(s),'action danger')]:[]))]);showTable(['ARQUIVO (ID)','VALIDADE','TENTATIVAS','STATUS','AÇÕES'],rows)}
+function renderShares(){pageTitle('Compartilhamentos','Links vinculados a um e-mail autorizado, com prazo e limite de downloads.','CONTROLE DE LINKS');if(!editable()){$('results').replaceChildren(node('div','empty','Somente perfis de edição podem gerenciar compartilhamentos.'));return}const rows=S.shares.map(s=>[node('span','breakall',s.file_id),node('span','breakall',s.recipient_email||'—'),fmtDate(s.expires_at),`${s.used_downloads} / ${s.max_downloads}`,s.revoked_at?'Revogado':(new Date(s.expires_at)<=new Date()?'Expirado':'Ativo'),actions(...(!s.revoked_at?[elButton('Revogar',()=>revokeShare(s),'action danger')]:[]))]);showTable(['ARQUIVO (ID)','E-MAIL AUTORIZADO','VALIDADE','DOWNLOADS','STATUS','AÇÕES'],rows)}
 async function renderAudit(){pageTitle('Trilha de auditoria','Registros gravados pelo banco de dados, com consulta restrita.','GOVERNANÇA');if(!manageable()){$('results').replaceChildren(node('div','empty','A auditoria é exclusiva de administradores e proprietários.'));return}const ws=S.workspace.id;S.audit=await table('dc5_audit',{filters:[filter('workspace_id','eq',ws)],order:'created_at.desc',limit:100});const rows=S.audit.map(x=>[fmtDate(x.created_at),x.action,node('span','breakall',x.actor||'Sistema'),x.detail]);showTable(['DATA / HORA','OPERAÇÃO','AUTOR','DETALHES'],rows);$('results').prepend(elButton('↓ Exportar CSV',exportAudit,'outline'))}
 function isTemporaryName(name){const n=String(name||'').toLowerCase();return /(?:\.tmp|\.temp|\.bak|\.old|\.part|\.swp|\.cache)$/.test(n)||/^~\$/.test(n)||/^\.ds_store$/.test(n)||/^thumbs\.db$/.test(n)||/^desktop\.ini$/.test(n)||/^\._/.test(n)}
 function buildCleanFindings(files,hashes,shares,sharesAvailable){
@@ -164,14 +164,20 @@ async function uploadFiles(list){requireWorkspace();if(!editable())throw Error('
   }catch(e){errs.push(`${file.name}: ${e.message}`)}
  }await reload();if(ok)alertMsg(`${ok} arquivo(s) enviado(s).`);if(errs.length)alertMsg(errs.join(' | ').slice(0,280),'error');
  }finally{busy(false)}}
-async function shareFile(f){formModal('Compartilhar com limite',[{id:'hours',label:'Validade em horas (1–168)',type:'number',value:'24',min:1,maxnum:168},{id:'maxDownloads',label:'Tentativas permitidas (1–25)',type:'number',value:'5',min:1,maxnum:25}],async v=>{
- const result=await edge('create',{fileId:f.id,hours:Number(v.hours),maxDownloads:Number(v.maxDownloads)});
+async function shareFile(f){formModal('Compartilhar com e-mail autorizado',[
+ {id:'recipientEmail',label:'E-mail autorizado do destinatário',type:'email',placeholder:'destinatario@empresa.com',max:254,help:'A pessoa deverá informar exatamente este endereço ao abrir o link. Nenhum e-mail ou código será enviado automaticamente.'},
+ {id:'hours',label:'Validade em horas (1–168)',type:'number',value:'24',min:1,maxnum:168},
+ {id:'maxDownloads',label:'Tentativas permitidas (1–25)',type:'number',value:'5',min:1,maxnum:25}
+],async v=>{
+ const recipientEmail=String(v.recipientEmail||'').trim().toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail))throw Error('Informe um e-mail válido para o destinatário.');
+ const result=await edge('create',{fileId:f.id,recipientEmail,hours:Number(v.hours),maxDownloads:Number(v.maxDownloads)});
  const link=location.origin+location.pathname+'#share='+result.token;
- const box=node('div');box.append(node('p','dialog-help','Copie este link agora: o token só é mostrado no momento da criação. Guarde-o de maneira segura.'));
+ const box=node('div');box.append(node('p','dialog-help',`E-mail autorizado: ${recipientEmail}. O destinatário deverá digitar esse mesmo endereço. Não enviamos e-mail nem código; encaminhe o link por canal seguro.`));
  const inp=node('input','breakall');inp.readOnly=true;inp.value=link;box.append(inp,elButton('Copiar link',async()=>{await navigator.clipboard.writeText(link);alertMsg('Link copiado.')},'primary'));
  setTimeout(()=>simpleDialog('Link temporário criado',box),70);
- alertMsg('Compartilhamento criado.');
- },'Gerar link')}
+ alertMsg('Compartilhamento criado com e-mail associado.');
+},'Gerar link')}
 async function revokeShare(s){if(!confirm('Revogar este compartilhamento?'))return;await edge('revoke',{id:s.id,workspaceId:S.workspace.id});await reload()}
 async function addMember(){if(!manageable())throw Error('Apenas proprietário ou administrador pode associar membros.');formModal('Associar membro por e-mail',[{id:'email',label:'E-mail da conta existente',type:'email',placeholder:'usuario@empresa.com',max:254,help:'A pessoa deve ter uma conta ativa e e-mail confirmado no Supabase Auth. Esta ação não envia convite nem cria uma nova conta.'},{id:'role',label:'Papel de acesso',type:'select',options:(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}))}],async v=>{const email=String(v.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe um e-mail válido.');const result=asList(await rpc('dc5_add_workspace_member_by_email',{p_workspace_id:S.workspace.id,p_email:email,p_role:v.role}));if(!result.length)throw Error('O servidor não confirmou a associação. Atualize a equipe e tente novamente.')},'Associar membro')}
 async function removeMember(m){if(!manageable()||m.role==='owner'||(S.role==='admin'&&!['editor','viewer'].includes(m.role)))throw Error('Você não pode remover este membro.');if(!confirm('Remover '+m.email+' desta organização? A conta continuará existindo, mas perderá acesso aos arquivos deste workspace.'))return;await req('/rest/v1/dc5_members?'+filter('workspace_id','eq',S.workspace.id)+'&'+filter('user_id','eq',m.user_id),{method:'DELETE'});await reload();alertMsg('Acesso removido da organização.')}
@@ -263,12 +269,12 @@ async function finishGoogleCallback(){
 }
 async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});setSession(d);S.user=d.user;await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
 async function resume(){if(!READY)return;S.session=stored();if(!S.session?.access_token)return;try{const r=await req('/auth/v1/user');S.user=r;await showLoggedIn()}catch(e){console.warn('Sessão encerrada',e);clearSession();}}
-async function downloadShared(){const token=decodeURIComponent(location.hash.slice('#share='.length));if(!/^[a-f0-9]{64}$/.test(token))throw Error('Link inválido.');busy(true);
+async function downloadShared(){const token=decodeURIComponent(location.hash.slice('#share='.length));if(!/^[a-f0-9]{64}$/.test(token))throw Error('Link inválido.');const email=String($('sharedEmail')?.value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe o e-mail autorizado para este compartilhamento.');busy(true);
  try{if(!READY)throw Error('Configuração Supabase indisponível.');
   const res=await fetch(`${API}/functions/v1/${encodeURIComponent(cfg.shareFunction||'share')}`,{
-   method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({action:'consume',token}),cache:'no-store'});
+   method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({action:'consume',token,email}),cache:'no-store'});
   if(!res.ok){let d;try{d=await res.json()}catch{}throw responseError(d,res.status)}
-  const cd=res.headers.get('Content-Disposition')||'';const match=cd.match(/filename\*=UTF-8''([^;]+)/i);
+  const cd=res.headers.get('Content-Disposition')||'';const match=cd.match(/filename\\*=UTF-8''([^;]+)/i);
   let name='arquivo-compartilhado';if(match)try{name=decodeURIComponent(match[1])}catch{}
   saveBlob(await res.blob(),name);alertMsg('Download autorizado.');
  }finally{busy(false)}}
@@ -277,7 +283,7 @@ function toggleSidebar(){const open=!$('sidebar')?.classList.contains('open');if
 function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase carregada. Entre com uma conta previamente habilitada e vinculada a uma organização.':'Configuração do Supabase incompleta: confira config.js, SQL e a função de compartilhamento.');
  const share=location.hash.startsWith('#share=');$('loginCard').hidden=share;$('shareCard').hidden=!share;
  $('loginForm').addEventListener('submit',safe(login));$('googleLoginButton').addEventListener('click',safe(loginGoogle));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
- $('downloadShared').addEventListener('click',safe(downloadShared));$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);$('shareCard').hidden=true;$('loginCard').hidden=false});
+ $('downloadShared').addEventListener('click',safe(downloadShared));$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);$('sharedEmail').value='';$('shareCard').hidden=true;$('loginCard').hidden=false});
  $('mobileNav').addEventListener('click',toggleSidebar);$('navScrim')?.addEventListener('click',closeSidebar);
  $('workspaceSelect').addEventListener('change',safe(async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;S.folder=null;S.cleanReport=null;await loadScope();await refreshView();await renderMiniAudit()}));
  $('newWorkspace').addEventListener('click',safe(createWorkspace));
