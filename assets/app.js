@@ -274,7 +274,7 @@ async function downloadShared(){const token=decodeURIComponent(location.hash.sli
   const res=await fetch(`${API}/functions/v1/${encodeURIComponent(cfg.shareFunction||'share')}`,{
    method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({action:'consume',token,email}),cache:'no-store'});
   if(!res.ok){let d;try{d=await res.json()}catch{}throw responseError(d,res.status)}
-  const cd=res.headers.get('Content-Disposition')||'';const match=cd.match(/filename\\*=UTF-8''([^;]+)/i);
+  const cd=res.headers.get('Content-Disposition')||'';const match=cd.match(/filename\*=UTF-8''([^;]+)/i);
   let name='arquivo-compartilhado';if(match)try{name=decodeURIComponent(match[1])}catch{}
   saveBlob(await res.blob(),name);alertMsg('Download autorizado.');
  }finally{busy(false)}}
