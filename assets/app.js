@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
 const PUB=String(cfg.publishableKey||'');
 const READY=/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(API) && (/^sb_publishable_/.test(PUB)||/^eyJ/.test(PUB));
-const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024;
+const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024,OAUTH_VERIFIER_KEY='dc5_google_code_verifier';
 const S={session:null,user:null,workspaces:[],workspace:null,role:null,folder:null,folders:[],files:[],members:[],shares:[],sharesAvailable:false,audit:[],cleanReport:null,view:'overview',loading:false};
 const ESC=document.createElement('span');
 const fmtSize=n=>{n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'};
@@ -16,7 +16,7 @@ const setText=(id,value)=>{if($(id))$(id).textContent=String(value)};
 function node(t,cls,text){const x=document.createElement(t);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x}
 function alertMsg(m,type='ok'){const d=node('div',type==='error'?'error':'',m);$('notify').append(d);setTimeout(()=>d.remove(),5500)}
 function safe(f){return async(...args)=>{try{await f(...args)}catch(e){console.error('Operação falhou',e);alertMsg(e?.message||'Operação não concluída','error')}}}
-function busy(t){S.loading=!!t;['upload','newFolder','heroUpload','loginButton','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
+function busy(t){S.loading=!!t;['upload','newFolder','heroUpload','loginButton','googleLoginButton','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
 function requireWorkspace(){if(!S.workspace)throw Error('Selecione uma organização primeiro.')}
 function stored(){try{return JSON.parse(sessionStorage.getItem('dc5_session')||'null')}catch{return null}}
 function setSession(data){const now=Math.floor(Date.now()/1000);S.session={...data,expires_at:data.expires_at||now+(data.expires_in||3600)};sessionStorage.setItem('dc5_session',JSON.stringify(S.session))}
@@ -178,6 +178,59 @@ async function editMember(m){const options=(S.role==='owner'?['admin','editor','
 function exportAudit(){const lines=[['id','data','autor','acao','item','detalhe'],...S.audit.map(x=>[x.id,x.created_at,x.actor,x.action,x.item_id,x.detail])];const csv=lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');saveBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),'auditoria-condutor.csv')}
 function legal(which){const b=node('div');const title=which==='terms'?'Termos de uso':'Política de privacidade';b.append(node('p','dialog-help',which==='terms'?'Uso permitido somente para colaboradores autorizados. Não armazene conteúdo ilícito. O administrador da organização define acesso, cotas, retenção e políticas de segurança. O serviço e sua disponibilidade dependem da infraestrutura configurada. Este texto é um modelo e precisa de revisão jurídica antes da oferta comercial.':'O aplicativo trata e-mail de acesso, identificadores de contas, metadados de arquivos e registros de auditoria. O controlador deve informar base legal, contatos, retenção, direitos dos titulares, localização dos dados e medidas de segurança. O conteúdo dos documentos é armazenado em bucket privado do projeto Supabase contratado. Este texto é orientativo e necessita adaptação à LGPD e ao tratamento real.'));simpleDialog(title,b)}
 async function showLoggedIn(){setText('profileName',S.user.email||'Conta');$('authScreen').hidden=true;$('shell').hidden=false;await reload();setView('overview')}
+function base64Url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
+async function googleCodeChallenge(verifier){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return base64Url(new Uint8Array(digest))}
+async function loginGoogle(){
+ if(!READY)throw Error('Configure a URL e chave publicável em config.js.');
+ if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
+ busy(true);
+ try{
+  const random=new Uint8Array(32);crypto.getRandomValues(random);
+  const verifier=base64Url(random);sessionStorage.setItem(OAUTH_VERIFIER_KEY,verifier);
+  const challenge=await googleCodeChallenge(verifier);
+  const redirectTo=new URL('./',location.href).href;
+  const target=new URL(`${API}/auth/v1/authorize`);
+  target.searchParams.set('provider','google');
+  target.searchParams.set('redirect_to',redirectTo);
+  target.searchParams.set('code_challenge',challenge);
+  target.searchParams.set('code_challenge_method','s256');
+  location.assign(target.toString());
+ }catch(error){sessionStorage.removeItem(OAUTH_VERIFIER_KEY);busy(false);throw error}
+}
+function cleanOAuthCallbackUrl(){
+ const url=new URL(location.href);
+ ['code','error','error_description','error_code'].forEach(key=>url.searchParams.delete(key));
+ history.replaceState({},document.title,url.pathname+url.search+url.hash);
+}
+async function finishGoogleCallback(){
+ const params=new URLSearchParams(location.search);
+ const code=params.get('code');
+ const authError=params.get('error_description')||params.get('error');
+ if(authError){
+  sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();
+  alertMsg(`Autenticação Google não concluída: ${authError}`.slice(0,220),'error');
+  return true;
+ }
+ if(!code)return false;
+ const verifier=sessionStorage.getItem(OAUTH_VERIFIER_KEY);
+ if(!verifier){cleanOAuthCallbackUrl();throw Error('Não foi possível validar o retorno do Google. Inicie o login novamente no mesmo navegador.')}
+ busy(true);
+ try{
+  const response=await fetch(`${API}/auth/v1/token?grant_type=pkce`,{
+   method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},
+   body:JSON.stringify({auth_code:code,code_verifier:verifier}),cache:'no-store'
+  });
+  let data=null;try{data=await response.json()}catch{}
+  if(!response.ok)throw responseError(data,response.status);
+  if(!data?.access_token||!data?.refresh_token||!data?.user?.id)throw Error('O Supabase não retornou uma sessão Google válida.');
+  setSession(data);S.user=data.user;
+  sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();
+  await showLoggedIn();alertMsg('Acesso com Google concluído.');
+  return true;
+ }catch(error){
+  sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();throw error;
+ }finally{busy(false)}
+}
 async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});setSession(d);S.user=d.user;await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
 async function resume(){if(!READY)return;S.session=stored();if(!S.session?.access_token)return;try{const r=await req('/auth/v1/user');S.user=r;await showLoggedIn()}catch(e){console.warn('Sessão encerrada',e);clearSession();}}
 async function downloadShared(){const token=decodeURIComponent(location.hash.slice('#share='.length));if(!/^[a-f0-9]{64}$/.test(token))throw Error('Link inválido.');busy(true);
@@ -191,7 +244,7 @@ async function downloadShared(){const token=decodeURIComponent(location.hash.sli
  }finally{busy(false)}}
 function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase carregada. Entre com uma conta previamente habilitada e vinculada a uma organização.':'Configuração do Supabase incompleta: confira config.js, SQL e a função de compartilhamento.');
  const share=location.hash.startsWith('#share=');$('loginCard').hidden=share;$('shareCard').hidden=!share;
- $('loginForm').addEventListener('submit',safe(login));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
+ $('loginForm').addEventListener('submit',safe(login));$('googleLoginButton').addEventListener('click',safe(loginGoogle));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
  $('downloadShared').addEventListener('click',safe(downloadShared));$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);$('shareCard').hidden=true;$('loginCard').hidden=false});
  $('mobileNav').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
  $('workspaceSelect').addEventListener('change',safe(async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;S.folder=null;S.cleanReport=null;await loadScope();await refreshView();await renderMiniAudit()}));
@@ -202,7 +255,7 @@ function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase car
  $('search').addEventListener('input',()=>{if(['overview','files','trash'].includes(S.view))refreshView()});$('refresh').addEventListener('click',safe(reload));
  $('closeDialog').addEventListener('click',()=>$('dialog').close());$('dialog').addEventListener('click',e=>{if(e.target===$('dialog'))$('dialog').close()});
  $('termsButton').addEventListener('click',()=>legal('terms'));$('privacyButton').addEventListener('click',()=>legal('privacy'));$('privacyNav').addEventListener('click',()=>legal('privacy'));
- if(!share)resume();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ if(!share){const returned=new URLSearchParams(location.search);if(returned.has('code')||returned.has('error')||returned.has('error_description'))safe(finishGoogleCallback)();else resume()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 bootstrap();
 window.DC5_TEST={validName,fmtSize};window.DC6_TEST={isTemporaryName,buildCleanFindings,cleanBytesByKind};
