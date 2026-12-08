@@ -22,7 +22,9 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 - [x] RLS nas tabelas Dataservice.
 - [x] Limite técnico de 50 MiB por arquivo.
 - [x] Pipeline de reserva, upload e finalização implementado.
-- [ ] Upload/download real em navegador.
+- [x] Download de arquivo por link — testado pelo usuário.
+- [x] Recuperação de arquivo enviado à lixeira — testada pelo usuário.
+- [ ] Upload real em navegador.
 - [ ] Teste de fronteira 50 MiB e rejeição acima do limite.
 - [ ] Concorrência de cota entre usuários.
 - [ ] Procedimento de objetos órfãos e reservas pendentes.
@@ -35,7 +37,8 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 - [x] CORS limitado à origem do front-end.
 - [x] Tokens fortes, hash persistido, validade e limite de tentativas.
 - [x] Download por streaming sem URL assinada reutilizável.
-- [ ] Teste real de criação, consumo, expiração, limite e revogação.
+- [x] Download por link e controle de quantidade/limite de downloads — testados pelo usuário.
+- [ ] Teste de expiração, revogação e token expirado.
 - [ ] Monitoramento e retenção de logs formalizados.
 - [ ] Definir se auditoria precisa ser exportada para SIEM ou armazenamento imutável.
 
