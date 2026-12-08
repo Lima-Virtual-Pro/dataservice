@@ -14,7 +14,7 @@
 ### QA desta atualização
 - Política RLS de exclusão de pastas e restrições de chave estrangeira verificadas no banco.
 - Gatilho de auditoria de pastas verificado.
-- Sintaxe JavaScript e teste visual E2E no navegador publicado ainda precisam ser confirmados.
+- Sintaxe JavaScript de `assets/app.js` e `sw.js` validada; teste visual E2E no navegador publicado permanece pendente.
 
 ## 6.0.2 — 08/12/2026
 
