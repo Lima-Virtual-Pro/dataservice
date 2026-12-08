@@ -1,60 +1,120 @@
-# Dataservice Condutor Enterprise 5.0 — Manual do usuário
+# Dataservice Condutor Enterprise 6.0 — Manual do Usuário
 
-## Primeiro acesso
+**Versão documental:** 6.0 · **Atualização:** 08/12/2026  
+**Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
+**Suporte:** onsite.limavirtual@gmail.com
 
-Acesse a URL HTTPS definida pelo administrador. Digite e-mail e senha previamente cadastrados no Supabase Auth. Não há cadastro público no painel desta edição. O navegador mantém a sessão **na aba** durante a utilização; use **Sair** em dispositivos compartilhados.
+## 1. O que é o Dataservice
 
-## Organização e usuários
+O Dataservice Condutor Enterprise é um repositório empresarial de arquivos organizado por organizações, pastas e membros. Oferece controle de acesso por perfil, cotas, links temporários de compartilhamento, registros operacionais e o módulo Smart Clean para análise de armazenamento.
 
-Clique em **Nova organização** e digite o nome da sua empresa/equipe. O criador recebe papel de **proprietário**. No menu lateral, selecione a organização para trocar de ambiente. Cada organização possui arquivos, membros e cota separados.
+A versão 6.0 não é um GED/ECM completo. Não possui OCR, workflow de aprovação, assinatura digital, antivírus incorporado, histórico de versões documentais ou criptografia ponta a ponta.
 
-| Papel | Permissões de uso |
+## 2. Primeiro acesso
+
+1. Abra a aplicação pelo endereço HTTPS acima.
+2. Selecione **Continuar com Google** e escolha a conta autorizada, ou use e-mail e senha se a conta tiver sido cadastrada por um administrador.
+3. O login Google utiliza Authorization Code com PKCE. O navegador não recebe o segredo do cliente Google.
+4. Não há cadastro público aberto nesta edição. A conta precisa existir no Supabase Auth.
+5. Em dispositivos compartilhados, use **Sair** ao terminar.
+
+**Primeiro proprietário:** o e-mail administrativo autorizado para iniciar o ambiente é onsite.limavirtual@gmail.com. O login, por si só, não concede acesso a organizações ou arquivos.
+
+## 3. Criar a primeira organização
+
+1. Entre com a conta Google autorizada.
+2. Abra o menu lateral e selecione **+ Nova organização**.
+3. Informe um nome entre 3 e 100 caracteres.
+4. Confirme em **Criar organização**.
+5. O servidor verifica a autorização e cria a organização. O gatilho do banco associa automaticamente o criador com o papel **owner (proprietário)**.
+6. A organização criada passa a aparecer no seletor **Organização ativa**.
+
+A criação é permitida para o e-mail incluído na allowlist privada de bootstrap ou para usuários que já sejam proprietários/administradores ativos. Usuários comuns não podem criar organizações.
+
+## 4. Papéis e permissões
+
+| Papel | Ações principais |
 |---|---|
-| Proprietário | Criar organização, gerenciar administradores/editores/leitores, operar arquivos, compartilhar, consultar auditoria |
-| Administrador | Gerenciar editores/leitores, operar arquivos, compartilhar, consultar auditoria |
-| Editor | Criar/renomear/mover arquivos e pastas, enviar/baixar, lixeira/restaurar, compartilhar e revogar os próprios links |
-| Leitor | Consultar pastas e baixar arquivos ativos da organização |
+| **Owner / Proprietário** | Administrar a organização, membros e papéis; criar pastas; enviar, editar, mover, baixar e colocar arquivos na lixeira; compartilhar; consultar auditoria e Smart Clean |
+| **Admin / Administrador** | Administrar membros não proprietários; operar arquivos; compartilhar; consultar auditoria e Smart Clean |
+| **Editor** | Criar/renomear/mover pastas e arquivos; enviar e baixar; usar a lixeira; criar e revogar seus próprios links de compartilhamento |
+| **Viewer / Leitor** | Consultar arquivos autorizados e baixar documentos ativos; não altera conteúdo ou permissões |
 
-Para vincular membros: o administrador de infraestrutura primeiro cria a conta em **Supabase → Authentication → Users**. Depois, no painel, abra **Equipe e permissões → Associar usuário existente por ID**, cole o UUID da conta e defina o papel. Essa edição **não envia convite automático por e-mail**.
+As permissões são verificadas no servidor e pelas políticas RLS do banco, não apenas pela visibilidade dos botões.
 
-## Armazenar documentos
+## 5. Associar membros à organização
 
-1. Clique em **Arquivos e pastas → Nova pasta**, informe nome e confirme.
-2. Clique na pasta para abri-la; use **Raiz** para voltar.
-3. Selecione **Enviar arquivos** e escolha arquivos de até **50 MB** cada.
-4. Durante o envio, o banco reserva espaço dentro da cota. A operação só conclui depois que o servidor confirma a existência e o tamanho do arquivo enviado.
-5. No item, use **Editar**, **Mover**, **Baixar** ou **Lixeira**. A busca pesquisa **nome e descrição na pasta atual**.
-6. Em **Lixeira**, escolha **Restaurar**. Itens na lixeira continuam usando a cota. Exclusão definitiva não está disponível pelo painel desta edição.
+1. O administrador de infraestrutura deve criar primeiro a conta em **Supabase → Authentication → Users** ou confirmar que ela já existe.
+2. No Dataservice, abra **Equipe e permissões**.
+3. Selecione **Associar usuário existente**.
+4. Informe o UUID da conta Supabase Auth.
+5. Escolha o papel permitido e confirme.
 
-Não feche a aba durante o upload. Se falhar, examine a mensagem e contate o administrador para limpeza de reservas/objetos órfãos antes de repetidas tentativas.
+Esta edição não envia convite automático por e-mail nem permite criar contas Auth pelo menu. O administrador deve confirmar o UUID e o e-mail com o titular antes de associar a conta.
 
-## Compartilhamento externo
+## 6. Organizar e armazenar arquivos
 
-No arquivo ativo, clique em **Compartilhar**, informe validade em horas (1–168) e limite de tentativas (1–25), e gere o link. Copie imediatamente. O endereço contém um token no fragmento da URL (`#share=...`), não na solicitação ao servidor de hospedagem; quem possuir esse link poderá pedir o download até acabar a validade/cota. Para encerrar: **Compartilhamentos → Revogar**.
+1. Abra **Arquivos e pastas**.
+2. Selecione **Nova pasta**, informe o nome e confirme.
+3. Clique na pasta para abri-la. Use **Raiz** para retornar ao nível superior.
+4. Selecione **Enviar arquivos** e escolha os documentos.
+5. O limite técnico atual é **50 MiB por arquivo**. A cota padrão inicial é **1 GiB por organização**, podendo ser ajustada administrativamente.
+6. O sistema reserva a cota no banco antes do upload e finaliza a operação após confirmar o objeto no Storage.
+7. Na linha do arquivo, use as ações disponíveis: editar informações, mover, baixar, compartilhar ou enviar para a lixeira.
+8. A busca considera nome e descrição na pasta atual.
 
-O limite registra **tentativas autorizadas** por contador atômico; não garante que uma transferência iniciada foi completada. Um arquivo já baixado não pode ser apagado do dispositivo de quem o recebeu. Não envie links sensíveis por canais inseguros.
+Não feche a aba durante o envio. Em caso de falha repetida, não tente reenviar indefinidamente: contate o suporte para verificar reserva pendente ou objeto órfão.
 
-## Auditoria e indicadores
+## 7. Lixeira e restauração
 
-Em **Trilha de auditoria**, proprietários/administradores consultam até 100 registros mais recentes no painel e podem exportá-los em CSV. A trilha inclui alterações em arquivos, pastas e membros, além de downloads por links externos; ela **não é imutável, completa para leituras autenticadas nem substitui um SIEM**. O indicador de uso inclui documentos ativos e na lixeira.
+Arquivos enviados à lixeira deixam de aparecer na listagem ativa e podem ser restaurados pelo menu **Lixeira**. Itens na lixeira continuam ocupando cota. A interface desta versão não oferece exclusão definitiva ou esvaziamento da lixeira.
 
-## Android e instalação como app
+## 8. Compartilhamento externo
 
-Publique o front-end em HTTPS e abra em navegador Android atualizado. No menu do navegador selecione **Instalar app** ou **Adicionar à tela inicial**, quando disponível. O ícone será o do Dataservice Condutor. É necessário acesso à internet para operações em nuvem; o cache PWA não fornece acesso offline aos documentos privados.
+1. No arquivo ativo, selecione **Compartilhar**.
+2. Defina validade de **1 a 168 horas**.
+3. Defina limite de **1 a 25 tentativas**.
+4. Gere o link e copie-o imediatamente: o token completo só é exibido na criação.
+5. Em **Compartilhamentos**, consulte e revogue links quando necessário.
 
-## Recuperação, segurança e privacidade
+O link funciona como credencial: qualquer pessoa que o possua pode tentar obter o arquivo até expirar, ser revogado ou atingir o limite. A função transmite o arquivo por streaming e não entrega URL reutilizável do Storage. A contagem registra tentativas autorizadas; não prova que a transferência foi concluída. Uma cópia já baixada não pode ser revogada remotamente.
 
-Seu administrador deve manter backups independentes **do banco e dos objetos Storage**, com teste de restauração. Restaurar o banco sem os objetos não restaura documentos. Contas comprometidas devem ter sessões revogadas no provedor. A aplicação não fornece recuperação local dos arquivos nem criptografia ponta a ponta. O texto de Termos e Política no painel é um modelo que deve ser adaptado pelo responsável por tratamento de dados.
+## 9. Trilha de auditoria
 
-## Smart Clean — Limpeza Inteligente (novo na 6.0)
+Proprietários e administradores podem consultar eventos de alteração de arquivos, pastas, membros e operações de compartilhamento, conforme os registros disponíveis. A auditoria atual é básica: não é um SIEM, não representa todas as leituras autenticadas e não deve ser tratada como registro imutável ou prova legal isolada.
 
-1. Entre como proprietário ou administrador.
-2. Abra **Smart Clean** no menu lateral.
-3. Leia o aviso de transferência: a comparação SHA-256 baixa temporariamente grupos de arquivos com mesmo tamanho para o navegador, limitada a 300 itens candidatos e 512 MB por análise. Isso pode gerar consumo de tráfego no Supabase.
-4. Clique em **Iniciar análise do armazenamento** e confirme.
-5. Revise duplicados, temporários prováveis e itens na lixeira. Exporte o relatório CSV, se necessário.
-6. Não interprete “espaço potencial” como autorização de descarte. Verifique compartilhamentos, backup, necessidade operacional e prazos legais com o responsável pelos documentos.
+## 10. Smart Clean — análise inteligente do armazenamento
 
-**Importante:** a versão 6.0 não exclui arquivos nem esvazia a lixeira. Nenhuma limpeza permanente ocorre pelo Smart Clean. O relatório é somente uma lista de revisão.
+1. Entre como **owner** ou **admin**.
+2. Abra **Smart Clean**.
+3. Leia os avisos de tráfego e limites.
+4. Inicie a análise.
+5. Revise os possíveis duplicados, arquivos temporários/auxiliares e itens na lixeira.
+6. Exporte o relatório CSV, se necessário.
 
-Consulte `SMART_CLEAN_SEGURANCA.md` para detalhes técnicos, limites e recomendações.
+A comparação de duplicados usa SHA-256 no navegador para arquivos ativos de mesmo tamanho. Limites atuais: até 5.000 registros de inventário, 300 arquivos candidatos e 512 MB transferidos por análise. A análise pode consumir egress do Supabase e dados móveis.
+
+**O Smart Clean é somente leitura.** Não exclui, move, restaura, coloca em quarentena nem altera metadados. “Espaço potencial” é uma estimativa para revisão humana, não uma ordem de descarte.
+
+## 11. Android, PWA e navegação
+
+A aplicação é responsiva e pode ser adicionada à tela inicial quando o navegador oferecer **Instalar app** ou **Adicionar à tela inicial**. O service worker armazena recursos estáticos do aplicativo; não fornece acesso offline aos documentos privados. As operações em nuvem exigem conexão.
+
+No celular, o menu lateral abre como painel sobreposto. A área de navegação possui rolagem independente; o conteúdo principal permanece separado.
+
+## 12. Segurança, cópias e privacidade
+
+- Não compartilhe senha, token ou link temporário.
+- Revise membros e papéis periodicamente.
+- Mantenha cópias independentes dos documentos e teste restauração de banco **e** objetos.
+- Não armazene documentos reais ou sensíveis no ambiente atual de homologação antes de concluir a avaliação LGPD e de transferência internacional.
+- A região do projeto Supabase conectado é ca-central-1 (Canadá).
+- A versão atual não oferece criptografia ponta a ponta, antivírus ou histórico de versões.
+
+## 13. Suporte
+
+**E-mail:** onsite.limavirtual@gmail.com  
+Ao solicitar suporte, informe organização, e-mail da conta, horário aproximado e mensagem de erro. Nunca envie senha, token de sessão ou conteúdo confidencial do documento.
+
+---
+**Nota de liberação:** este manual descreve as funções implementadas. A liberação comercial plena depende da conclusão do checklist de produção, testes ponta a ponta, revisão jurídica e formalização de suporte/SLA.
