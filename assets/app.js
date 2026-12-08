@@ -1,0 +1,209 @@
+/* Dataservice Condutor Enterprise 6.0 — Smart Clean analysis-only; no administrative secrets. */
+(()=>{'use strict';
+const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
+const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
+const PUB=String(cfg.publishableKey||'');
+const READY=/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(API) && (/^sb_publishable_/.test(PUB)||/^eyJ/.test(PUB));
+const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024;
+const S={session:null,user:null,workspaces:[],workspace:null,role:null,folder:null,folders:[],files:[],members:[],shares:[],sharesAvailable:false,audit:[],cleanReport:null,view:'overview',loading:false};
+const ESC=document.createElement('span');
+const fmtSize=n=>{n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'};
+const fmtDate=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
+const validName=n=>typeof n==='string'&&n===n.trim()&&n.length>=1&&n.length<=150&&!/[\\/\x00-\x1f]/.test(n)&&!['.','..'].includes(n);
+const editable=()=>['owner','admin','editor'].includes(S.role);
+const manageable=()=>['owner','admin'].includes(S.role);
+const setText=(id,value)=>{if($(id))$(id).textContent=String(value)};
+function node(t,cls,text){const x=document.createElement(t);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x}
+function alertMsg(m,type='ok'){const d=node('div',type==='error'?'error':'',m);$('notify').append(d);setTimeout(()=>d.remove(),5500)}
+function safe(f){return async(...args)=>{try{await f(...args)}catch(e){console.error('Operação falhou',e);alertMsg(e?.message||'Operação não concluída','error')}}}
+function busy(t){S.loading=!!t;['upload','newFolder','heroUpload','loginButton','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
+function requireWorkspace(){if(!S.workspace)throw Error('Selecione uma organização primeiro.')}
+function stored(){try{return JSON.parse(sessionStorage.getItem('dc5_session')||'null')}catch{return null}}
+function setSession(data){const now=Math.floor(Date.now()/1000);S.session={...data,expires_at:data.expires_at||now+(data.expires_in||3600)};sessionStorage.setItem('dc5_session',JSON.stringify(S.session))}
+function clearSession(){sessionStorage.removeItem('dc5_session');S.session=null;S.user=null;S.workspace=null;S.workspaces=[]}
+function responseError(d,status){const error=(d&&typeof d==='object'&&(d.msg||d.error_description||d.message||d.error))||`Falha HTTP ${status}`;return new Error(String(error).slice(0,200))}
+let refreshing=null;
+async function refreshAuth(){if(!S.session?.refresh_token)throw Error('Sessão encerrada. Entre novamente.');if(refreshing)return refreshing;
+ refreshing=(async()=>{const r=await fetch(`${API}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.session.refresh_token})});const d=await r.json();if(!r.ok)throw responseError(d,r.status);setSession(d);return d})();
+ try{return await refreshing}finally{refreshing=null}}
+async function req(path,{method='GET',body,headers={},auth=true,binary=false,refreshed=false}={}){
+ if(!READY)throw Error('Configure a URL e chave publicável em config.js.');
+ if(auth&&S.session?.expires_at*1000<Date.now()+50000)await refreshAuth();
+ const jwt=auth?S.session?.access_token:null;
+ if(auth&&!jwt)throw Error('Você precisa entrar na sua conta.');
+ const isBlob=body instanceof Blob;
+ const r=await fetch(`${API}${path}`,{method,headers:{apikey:PUB,...(auth?{Authorization:`Bearer ${jwt}`}:{}) ,...(!isBlob&&body!==undefined?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:isBlob?body:JSON.stringify(body),cache:'no-store'});
+ if(r.status===401&&auth&&!refreshed){await refreshAuth();return req(path,{method,body,headers,auth,binary,refreshed:true})}
+ if(binary){if(!r.ok){let d;try{d=await r.json()}catch{}throw responseError(d,r.status)}return r.blob()}
+ const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch{data={message:txt.slice(0,160)}}
+ if(!r.ok)throw responseError(data,r.status);return data;
+}
+const filter=(col,op,value)=>`${col}=${op}.${encodeURIComponent(value)}`;
+function asList(rows){return Array.isArray(rows)?rows:[]}
+async function table(name,{select='*',filters=[],order='',limit=200}={}){const q=[`select=${encodeURIComponent(select)}`,...filters,order?`order=${order}`:'',`limit=${limit}`].filter(Boolean).join('&');return asList(await req(`/rest/v1/${name}?${q}`))}
+async function pagedTable(name,{select='*',filters=[],order='',pageSize=500,maxRows=5000}={}){const rows=[];let offset=0,truncated=false;while(rows.length<maxRows){const q=[`select=${encodeURIComponent(select)}`,...filters,order?`order=${order}`:''].filter(Boolean).join('&');const page=asList(await req(`/rest/v1/${name}?${q}`,{headers:{Range:`${offset}-${offset+pageSize-1}`,'Range-Unit':'items'}}));rows.push(...page);offset+=page.length;if(page.length<pageSize)break;if(rows.length>=maxRows){truncated=true;break}}return {rows,truncated}}
+async function addRow(name,data){const r=await req(`/rest/v1/${name}?select=*`,{method:'POST',headers:{Prefer:'return=representation'},body:data});return r?.[0]}
+async function patchRow(name,id,update){await req(`/rest/v1/${name}?${filter('id','eq',id)}`,{method:'PATCH',body:update,headers:{Prefer:'return=minimal'}})}
+async function rpc(name,params){return req(`/rest/v1/rpc/${name}`,{method:'POST',body:params})}
+async function edge(action,body={},binary=false){return req(`/functions/v1/${encodeURIComponent(cfg.shareFunction||'share')}`,{method:'POST',body:{action,...body},auth:action!=='consume',binary})}
+function saveBlob(blob,name){const url=URL.createObjectURL(blob);const a=node('a');a.href=url;a.download=String(name||'documento').replace(/[\\/\r\n]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)}
+function formModal(title,fields,callback,submitText='Salvar'){
+ setText('dialogTitle',title);const form=node('form','dialog-form');const inputs={};
+ for(const f of fields){const label=node('label',null,f.label);let control;if(f.type==='select'){control=node('select');for(const opt of f.options||[]){const op=node('option',null,opt.label);op.value=opt.value;control.append(op)}}else{control=node(f.type==='textarea'?'textarea':'input');if(f.type!=='textarea')control.type=f.type||'text';control.value=f.value??'';if(f.placeholder)control.placeholder=f.placeholder;if(f.max)control.maxLength=f.max;if(f.min)control.min=f.min;if(f.maxnum)control.max=f.maxnum;}control.name=f.id;control.required=f.required!==false;label.append(control);form.append(label);inputs[f.id]=control}
+ const submit=node('button','primary',submitText);submit.type='submit';form.append(submit);
+ form.addEventListener('submit',safe(async e=>{e.preventDefault();if(S.loading)return;busy(true);try{await callback(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));$('dialog').close();await reload();alertMsg('Operação concluída.')}finally{busy(false)}}));
+ $('dialogBody').replaceChildren(form);$('dialog').showModal();Object.values(inputs)[0]?.focus();
+}
+function simpleDialog(title,children){setText('dialogTitle',title);$('dialogBody').replaceChildren(children);$('dialog').showModal()}
+function elButton(label,action,css='action'){const b=node('button',css,label);b.type='button';b.addEventListener('click',safe(action));return b}
+function pageTitle(title,desc,eyebrow='ÁREA EMPRESARIAL'){setText('sectionName',title);setText('panelTitle',title);setText('panelSubtitle',desc);setText('panelEyebrow',eyebrow)}
+function setView(v){if(v==='smartclean'&&!manageable())throw Error('Smart Clean é exclusivo dos perfis proprietário e administrador.');S.view=v;S.folder=null;$('search').value='';document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));S.role&&refreshView();$('sidebar').classList.remove('open')}
+function crumb(){const b=$('breadcrumbs');b.replaceChildren();if(!['overview','files'].includes(S.view)){b.hidden=true;return}b.hidden=false;const root=elButton('▣ Raiz',async()=>{S.folder=null;await refreshView()},'');b.append(root);if(S.folder){const f=S.folders.find(x=>x.id===S.folder);if(f)b.append(node('span',null,'›'),node('span',null,f.name));}}
+function showTable(columns,rows){const div=$('results');div.replaceChildren();if(!rows.length){div.append(node('div','empty','Nenhum registro para esta seleção.'));return}const table=node('table','listing');const thead=node('thead'),tr=node('tr');for(const t of columns)tr.append(node('th',null,t));thead.append(tr);table.append(thead);const tbody=node('tbody');for(const cells of rows){const row=node('tr','rowitem');for(const cell of cells){const td=node('td');if(typeof cell==='string'||typeof cell==='number')td.textContent=String(cell);else if(cell instanceof Node)td.append(cell);row.append(td)}tbody.append(row)}table.append(tbody);div.append(table)}
+function actions(...buttons){const w=node('div','row-actions');w.append(...buttons);return w}
+function fileLabel(item,isFolder){const wrap=node('div','table-name');wrap.append(node('span','filepic '+(isFolder?'folderpic':''),isFolder?'▣':'▤'));const txt=node('span',null,item.display_name||item.name);wrap.append(txt);return wrap}
+function checkName(name){if(!validName(name))throw Error('Nome inválido: até 150 caracteres, sem barras nem caracteres de controle.')}
+async function loadWorkspaces(){S.workspaces=await table('dc5_workspaces',{select:'id,name,created_by,quota_bytes,created_at',limit:100});const select=$('workspaceSelect');select.replaceChildren();for(const w of S.workspaces){const opt=node('option',null,w.name);opt.value=w.id;select.append(opt)}if(!S.workspaces.length){select.append(new Option('Nenhuma organização',''));S.workspace=null;S.role=null;setText('roleLabel','Sem organização');}else{const prev=S.workspace?.id;const selected=S.workspaces.find(x=>x.id===prev)||S.workspaces[0];S.workspace=selected;select.value=selected.id;}}
+async function loadScope(){if(!S.workspace){S.role=null;return}const ws=S.workspace.id;
+ const [members,folders,files]=await Promise.all([
+  table('dc5_members',{filters:[filter('workspace_id','eq',ws)],limit:500}),
+  table('dc5_folders',{filters:[filter('workspace_id','eq',ws)],limit:1000,order:'created_at.desc'}),
+  table('dc5_files',{filters:[filter('workspace_id','eq',ws)],limit:1000,order:'created_at.desc'})]);
+ S.members=members;S.folders=folders;S.files=files;
+ S.role=members.find(x=>x.user_id===S.user?.id&&x.active)?.role||null;
+ setText('roleLabel',S.role?`${S.role} · ${S.workspace.name}`:'Sem autorização');if($('smartCleanNav'))$('smartCleanNav').hidden=!manageable();
+ if(!S.role)throw Error('Sua conta não tem acesso ativo a esta organização.');
+ $('newFolder').disabled=!editable();$('upload').disabled=!editable();$('heroUpload').disabled=!editable();
+ let visible=0,used=0;for(const f of files){if(f.status==='active')visible++;if(f.status==='active'||f.status==='trashed')used+=Number(f.size_bytes)||0}
+ setText('metricFiles',visible);setText('metricStorage',fmtSize(used));setText('quotaInfo',`de ${fmtSize(S.workspace.quota_bytes)} de cota`);setText('metricPeople',members.filter(x=>x.active).length);
+ const metricShares=$('metricShares');metricShares.textContent='—';
+ try{if(editable()){const data=await edge('list',{workspaceId:ws});S.shares=asList(data?.shares);S.sharesAvailable=true;metricShares.textContent=S.shares.length}else{S.shares=[];S.sharesAvailable=false}}catch(e){console.warn('Compartilhamento indisponível',e);S.shares=[];S.sharesAvailable=false}
+ }
+async function refreshView(){const v=S.view;const tableControls=['files','trash','overview'].includes(v);$('fileToolbar').hidden=!['files','overview'].includes(v);$('filesControls').hidden=!tableControls;crumb();
+ if(!S.workspace){pageTitle('Nova organização','Crie uma organização para começar.');$('results').replaceChildren(node('div','empty','Crie sua primeira organização usando o botão no menu lateral.'));return}
+ if(v==='overview'||v==='files')return renderFiles();if(v==='trash')return renderTrash();if(v==='members')return renderMembers();if(v==='shares')return renderShares();if(v==='audit')return renderAudit();if(v==='smartclean')return renderSmartClean()}
+function renderFiles(){pageTitle('Meus arquivos','Pastas e documentos acessíveis nesta organização.','GERENCIADOR DE ARQUIVOS');const q=$('search').value.toLowerCase();const folders=S.folders.filter(x=>x.parent_id===S.folder&&(x.name.toLowerCase().includes(q)));const files=S.files.filter(x=>x.status==='active'&&x.folder_id===S.folder&&((x.display_name+' '+x.description).toLowerCase().includes(q)));
+ const rows=[...folders.map(f=>[elButton('▣ '+f.name,async()=>{S.folder=f.id;await refreshView()},'text-button'),fmtDate(f.created_at),'Pasta',actions(...(editable()?[elButton('Renomear',()=>renameFolder(f))]:[]))]),...files.map(f=>[fileLabel(f,false),fmtSize(f.size_bytes),fmtDate(f.updated_at),actions(elButton('Baixar',()=>downloadFile(f)),...(editable()?[elButton('Editar',()=>editFile(f)),elButton('Mover',()=>moveFile(f)),elButton('Compartilhar',()=>shareFile(f)),elButton('Lixeira',()=>trashFile(f), 'action danger')]:[]))])];
+ showTable(['NOME','TAMANHO / DATA','MODIFICAÇÃO / TIPO','AÇÕES'],rows);}
+function renderTrash(){pageTitle('Lixeira','Arquivos recuperáveis, ainda contabilizados na cota.','RECUPERAÇÃO');const rows=S.files.filter(f=>f.status==='trashed'&&f.display_name.toLowerCase().includes($('search').value.toLowerCase())).map(f=>[fileLabel(f,false),fmtSize(f.size_bytes),fmtDate(f.updated_at),actions(...(editable()?[elButton('Restaurar',()=>restoreFile(f))]:[]))]);showTable(['ARQUIVO','TAMANHO','EXCLUÍDO EM','AÇÕES'],rows)}
+function renderMembers(){pageTitle('Equipe e permissões','Usuários cadastrados no Supabase Auth e autorizados nesta organização.','ACESSO POR PERFIL');const rows=S.members.map(m=>[node('span','breakall',m.user_id),node('span','role-badge',m.role),m.active?'Ativo':'Bloqueado',actions(...(manageable()&&m.role!=='owner'&&(S.role==='owner'||['editor','viewer'].includes(m.role))?[elButton('Editar',()=>editMember(m))]:[]))]);showTable(['USUÁRIO (ID)','PAPEL','STATUS','AÇÕES'],rows);if(manageable())$('results').prepend(elButton('＋ Associar usuário existente por ID',()=>addMember(),'outline'))}
+function renderShares(){pageTitle('Compartilhamentos','Links sob controle do servidor, com prazo e limite de tentativas de download.','CONTROLE DE LINKS');if(!editable()){$('results').replaceChildren(node('div','empty','Somente perfis de edição podem gerenciar compartilhamentos.'));return}const rows=S.shares.map(s=>[node('span','breakall',s.file_id),fmtDate(s.expires_at),`${s.used_downloads} / ${s.max_downloads}`,s.revoked_at?'Revogado':(new Date(s.expires_at)<=new Date()?'Expirado':'Ativo'),actions(...(!s.revoked_at?[elButton('Revogar',()=>revokeShare(s),'action danger')]:[]))]);showTable(['ARQUIVO (ID)','VALIDADE','TENTATIVAS','STATUS','AÇÕES'],rows)}
+async function renderAudit(){pageTitle('Trilha de auditoria','Registros gravados pelo banco de dados, com consulta restrita.','GOVERNANÇA');if(!manageable()){$('results').replaceChildren(node('div','empty','A auditoria é exclusiva de administradores e proprietários.'));return}const ws=S.workspace.id;S.audit=await table('dc5_audit',{filters:[filter('workspace_id','eq',ws)],order:'created_at.desc',limit:100});const rows=S.audit.map(x=>[fmtDate(x.created_at),x.action,node('span','breakall',x.actor||'Sistema'),x.detail]);showTable(['DATA / HORA','OPERAÇÃO','AUTOR','DETALHES'],rows);$('results').prepend(elButton('↓ Exportar CSV',exportAudit,'outline'))}
+function isTemporaryName(name){const n=String(name||'').toLowerCase();return /(?:\.tmp|\.temp|\.bak|\.old|\.part|\.swp|\.cache)$/.test(n)||/^~\$/.test(n)||/^\.ds_store$/.test(n)||/^thumbs\.db$/.test(n)||/^desktop\.ini$/.test(n)||/^\._/.test(n)}
+function buildCleanFindings(files,hashes,shares,sharesAvailable){
+ const findings=new Map(),activeShareIds=new Set((shares||[]).filter(s=>!s.revoked_at&&new Date(s.expires_at)>new Date()).map(s=>s.file_id));
+ const add=(f,kind,reason)=>{const shared=activeShareIds.has(f.id);findings.set(f.id,{id:f.id,name:f.display_name,size:Number(f.size_bytes)||0,status:f.status,kind,reason,created_at:f.created_at,shared,protected:shared||!sharesAvailable})};
+ for(const f of files.filter(x=>x.status==='trashed'))add(f,'trash','Já está na lixeira; ainda ocupa cota');
+ const groups=new Map();for(const f of files.filter(x=>x.status==='active'&&hashes.has(x.id))){const h=hashes.get(f.id);if(!groups.has(h))groups.set(h,[]);groups.get(h).push(f)}
+ for(const group of groups.values()){if(group.length<2)continue;group.sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id)));for(const f of group.slice(1))if(!findings.has(f.id))add(f,'duplicate','Conteúdo idêntico (SHA-256); manter a cópia mais antiga')}
+ for(const f of files.filter(x=>x.status==='active'&&isTemporaryName(x.display_name)))if(!findings.has(f.id))add(f,'temporary','Nome/extensão sugere arquivo temporário ou auxiliar; confirmar manualmente');
+ return [...findings.values()].sort((a,b)=>Number(b.size)-Number(a.size));
+}
+function cleanBytesByKind(findings,kind){return findings.filter(x=>x.kind===kind&&!x.protected).reduce((n,x)=>n+x.size,0)}
+function renderSmartClean(){
+ pageTitle('Smart Clean — Limpeza Inteligente','Identifique duplicidades, arquivos auxiliares e itens na lixeira sem excluir nenhum documento.','ANÁLISE SEGURA DE ARMAZENAMENTO');
+ const target=$('results');target.replaceChildren();
+ const intro=node('div','smartclean-intro');intro.append(node('div','smartclean-symbol','✧'));const copy=node('div');copy.append(node('h3',null,'Recupere espaço com decisão informada'),node('p',null,'A análise compara conteúdo por SHA-256, sinaliza nomes potencialmente temporários e contabiliza itens na lixeira. Nenhum arquivo é movido, alterado ou apagado.'));intro.append(copy);target.append(intro);
+ const warning=node('div','smartclean-warning');warning.append(node('strong',null,'Transparência antes de iniciar'),node('p',null,'Para comparar duplicados, o navegador baixa temporariamente apenas grupos de arquivos com o mesmo tamanho e calcula seus hashes localmente. Limite por análise: até 300 arquivos candidatos e 512 MB transferidos para o navegador. Isso pode consumir tráfego do projeto Supabase. Faça a análise em conexão confiável.'));target.append(warning);
+ if(!S.cleanReport){target.append(node('p','muted','A análise é somente leitura. O sistema não possui dados de acesso recente nem marcadores de retenção legal; por isso não classifica documentos como “sem uso” e não presume que contratos, documentos fiscais ou registros únicos possam ser removidos.'));const startButton=elButton('Iniciar análise do armazenamento',startSmartClean,'primary');startButton.id='cleanScanButton';target.append(startButton);return}
+ const r=S.cleanReport,stats=node('div','smartclean-stats');
+ const cards=[['Arquivos analisados',String(r.totalFiles)],['Espaço contabilizado',fmtSize(r.totalBytes)],['Candidatos identificados',String(r.findings.length)],['Espaço potencial',fmtSize(r.potentialBytes)]];
+ for(const [label,value] of cards){const card=node('article','smartclean-stat');card.append(node('small',null,label),node('strong',null,value));stats.append(card)}
+ const detail=node('div','smartclean-breakdown');detail.append(node('span',null,`Duplicados: ${r.duplicateCount} · ${fmtSize(r.duplicateBytes)}`),node('span',null,`Temporários prováveis: ${r.temporaryCount} · ${fmtSize(r.temporaryBytes)}`),node('span',null,`Lixeira: ${r.trashCount} · ${fmtSize(r.trashBytes)}`));
+ const note=node('div','note-block');note.textContent='“Espaço potencial” é uma estimativa de itens que merecem revisão, não uma garantia de recuperação. Itens com compartilhamento ativo ou quando não foi possível verificar os compartilhamentos são excluídos da estimativa. Verifique retenção legal, backups e necessidade operacional antes de qualquer descarte.';
+ const controls=node('div','inline-actions');const rescanButton=elButton('Executar nova análise',startSmartClean,'primary');rescanButton.id='cleanScanButton';controls.append(elButton('Exportar relatório CSV',exportSmartClean,'outline'),rescanButton);
+ const rows=r.findings.map(f=>[node('span','breakall',f.name),fmtSize(f.size),f.kind==='duplicate'?'Duplicado':f.kind==='temporary'?'Temporário provável':'Na lixeira',f.shared?'Possui link ativo':f.protected?'Revisão de compartilhamentos pendente':'Revisão humana obrigatória',fmtDate(f.created_at)]);
+ showTable(['ARQUIVO','TAMANHO','CLASSIFICAÇÃO','PROTEÇÃO','DATA DE CRIAÇÃO'],rows);
+ target.prepend(intro,warning,stats,detail,note,controls);
+ if(r.warnings.length){const w=node('div','smartclean-warning');w.append(node('strong',null,'Limitações desta análise'),node('ul'));for(const item of r.warnings)w.querySelector('ul').append(node('li',null,item));target.prepend(w)}
+ if(!r.findings.length){const empty=target.querySelector('.empty');if(empty)empty.textContent='Nenhum candidato foi identificado pelos critérios desta análise.';}
+}
+async function startSmartClean(){
+ requireWorkspace();if(!manageable())throw Error('Apenas proprietário ou administrador pode executar a análise.');if(!globalThis.crypto?.subtle)throw Error('Este navegador não oferece SHA-256 em contexto seguro. Abra o sistema por HTTPS.');
+ if(!confirm('Iniciar análise somente leitura? Para comparar duplicados, o navegador poderá baixar até 512 MB de arquivos elegíveis. Nenhum arquivo será apagado.'))return;
+ busy(true);S.cleanReport=null;const target=$('results');target.replaceChildren();const status=node('p','muted','Preparando inventário…'),progress=node('progress','clean-progress');progress.max=1;progress.value=0;target.append(status,progress);
+ const warnings=[],hashes=new Map();let hashFiles=0,hashBytes=0,skippedGroups=0,failedGroups=0;
+ try{
+  const loaded=await pagedTable('dc5_files',{select:'id,workspace_id,folder_id,display_name,storage_path,size_bytes,status,created_at,updated_at',filters:[filter('workspace_id','eq',S.workspace.id)],order:'created_at.asc',pageSize:500,maxRows:5000});
+  const files=loaded.rows.filter(f=>['active','trashed'].includes(f.status));if(loaded.truncated)warnings.push('Inventário limitado aos primeiros 5.000 registros; solicite uma análise operacional paginada para acervos maiores.');
+  const bySize=new Map();for(const f of files.filter(x=>x.status==='active'&&Number(x.size_bytes)>0)){const n=Number(f.size_bytes);if(!bySize.has(n))bySize.set(n,[]);bySize.get(n).push(f)}
+  const candidateGroups=[...bySize.values()].filter(g=>g.length>1);let plannedFiles=0,plannedBytes=0;const eligible=[];for(const group of candidateGroups){const bytes=group.reduce((n,f)=>n+Number(f.size_bytes),0);if(plannedFiles+group.length<=300&&plannedBytes+bytes<=512*1024*1024){eligible.push(group);plannedFiles+=group.length;plannedBytes+=bytes}else skippedGroups++}
+  progress.max=Math.max(1,plannedFiles);status.textContent=`Inventário: ${files.length} arquivos. Preparando hash de ${plannedFiles} itens em grupos de tamanho igual…`;
+  for(let gi=0;gi<eligible.length;gi++){
+   const group=eligible[gi],local=[];let groupOk=true;
+   for(const f of group){try{const path=String(f.storage_path).split('/').map(encodeURIComponent).join('/');const blob=await req(`/storage/v1/object/authenticated/${BUCKET}/${path}`,{binary:true});if(blob.size!==Number(f.size_bytes))throw Error('Tamanho recebido difere do cadastro');const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');local.push([f.id,hex]);hashFiles++;hashBytes+=blob.size;progress.value=hashFiles;status.textContent=`Comparando duplicados: ${hashFiles}/${plannedFiles} arquivos · ${fmtSize(hashBytes)} transferidos`}
+    catch(e){groupOk=false;failedGroups++;warnings.push(`Grupo de ${fmtSize(Number(f.size_bytes))}: não foi possível verificar todos os arquivos (${String(e.message||e).slice(0,100)}).`);break}}
+   if(groupOk)for(const [id,hash] of local)hashes.set(id,hash);
+  }
+  if(skippedGroups)warnings.push(`${skippedGroups} grupo(s) de mesmo tamanho excederam os limites de 300 arquivos/512 MB e não foram baixados nem comparados.`);
+  if(failedGroups)warnings.push(`${failedGroups} grupo(s) não foram usados para deduplicação porque a leitura falhou; não há inferência de duplicidade nesses grupos.`);
+  if(!S.sharesAvailable)warnings.push('Não foi possível confirmar a lista de compartilhamentos. Por segurança, todos os candidatos foram excluídos da estimativa de espaço potencial.');
+  const findings=buildCleanFindings(files,hashes,S.shares,S.sharesAvailable);const report={workspace:S.workspace.name,scannedAt:new Date().toISOString(),totalFiles:files.length,totalBytes:files.reduce((n,f)=>n+(Number(f.size_bytes)||0),0),hashFiles,hashBytes,findings,duplicateCount:findings.filter(f=>f.kind==='duplicate').length,temporaryCount:findings.filter(f=>f.kind==='temporary').length,trashCount:findings.filter(f=>f.kind==='trash').length,duplicateBytes:cleanBytesByKind(findings,'duplicate'),temporaryBytes:cleanBytesByKind(findings,'temporary'),trashBytes:cleanBytesByKind(findings,'trash'),potentialBytes:findings.filter(f=>!f.protected).reduce((n,f)=>n+f.size,0),warnings};
+  S.cleanReport=report;renderSmartClean();alertMsg('Análise concluída. Nenhum arquivo foi alterado.');
+ }finally{busy(false)}
+}
+function exportSmartClean(){const r=S.cleanReport;if(!r)throw Error('Execute uma análise antes de exportar.');const lines=[['organizacao','analisado_em','arquivo','tamanho_bytes','status','categoria','motivo','compartilhamento_ativo','excluido_da_estimativa'],...r.findings.map(f=>[r.workspace,r.scannedAt,f.name,f.size,f.status,f.kind,f.reason,f.shared?'sim':'nao',f.protected?'sim':'nao'])];const csv=lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');saveBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),'dataservice-smart-clean-relatorio.csv')}
+async function renderMiniAudit(){const target=$('miniActivity');target.replaceChildren();if(!S.workspace||!manageable()){target.textContent='Histórico de alterações visível para administradores.';return}try{const r=await table('dc5_audit',{filters:[filter('workspace_id','eq',S.workspace.id)],order:'created_at.desc',limit:5});for(const x of r){const line=node('div','mini-line');line.append(node('strong',null,x.action),node('span',null,fmtDate(x.created_at)));target.append(line)}if(!r.length)target.textContent='Sem alterações registradas.'}catch{target.textContent='Histórico temporariamente indisponível.'}}
+async function reload(){await loadWorkspaces();if(S.workspace)await loadScope();await refreshView();await renderMiniAudit()}
+async function createWorkspace(){formModal('Nova organização',[{id:'name',label:'Nome da organização',placeholder:'Minha empresa',max:100}],async v=>{if(v.name.trim().length<3)throw Error('Informe ao menos três caracteres.');const ws=await addRow('dc5_workspaces',{name:v.name.trim(),created_by:S.user.id});S.workspace=ws;alertMsg('Organização criada e conta vinculada como proprietária.')},'Criar organização')}
+async function createFolder(){requireWorkspace();if(!editable())throw Error('Sem permissão.');formModal('Criar pasta',[{id:'name',label:'Nome da pasta',max:150}],async v=>{checkName(v.name);await addRow('dc5_folders',{workspace_id:S.workspace.id,parent_id:S.folder,name:v.name,created_by:S.user.id})},'Criar pasta')}
+async function renameFolder(f){formModal('Renomear pasta',[{id:'name',label:'Novo nome',value:f.name,max:150}],async v=>{checkName(v.name);await patchRow('dc5_folders',f.id,{name:v.name})})}
+async function editFile(f){formModal('Editar informações',[{id:'name',label:'Nome',value:f.display_name,max:150},{id:'description',label:'Descrição',value:f.description||'',max:500,required:false}],async v=>{checkName(v.name);await patchRow('dc5_files',f.id,{display_name:v.name,description:v.description})})}
+async function moveFile(f){const options=[{value:'',label:'Raiz'},...S.folders.map(x=>({value:x.id,label:x.name}))];formModal('Mover arquivo',[{id:'folder',label:'Pasta de destino',type:'select',options}],async v=>{await patchRow('dc5_files',f.id,{folder_id:v.folder||null})})}
+async function trashFile(f){if(!confirm('Mover este arquivo para a lixeira?'))return;await rpc('dc5_set_file_trashed',{p_file_id:f.id,p_trashed:true});await reload()}
+async function restoreFile(f){await rpc('dc5_set_file_trashed',{p_file_id:f.id,p_trashed:false});await reload()}
+async function downloadFile(f){const path=String(f.storage_path).split('/').map(encodeURIComponent).join('/');const blob=await req(`/storage/v1/object/authenticated/${BUCKET}/${path}`,{binary:true});saveBlob(blob,f.display_name);alertMsg('Download iniciado.')}
+async function uploadFiles(list){requireWorkspace();if(!editable())throw Error('Sem permissão para enviar arquivos.');if(!list?.length)return;busy(true);let ok=0;const errs=[];try{for(const file of Array.from(list)){
+  try{checkName(file.name);if(file.size>MAX_SIZE)throw Error('Limite de 50 MB por arquivo.');const reserved=await rpc('dc5_reserve_upload',{p_workspace_id:S.workspace.id,p_folder_id:S.folder,p_name:file.name,p_bytes:file.size,p_content_type:(file.type||'application/octet-stream').slice(0,120)});
+  const f=reserved?.[0];
+  if(!f)throw Error('Reserva do upload falhou.');
+  const path=String(f.storage_path).split('/').map(encodeURIComponent).join('/');
+  try {await req(`/storage/v1/object/${BUCKET}/${path}`,{method:'POST',body:file,headers:{'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}});
+  await rpc('dc5_finalize_upload',{p_file_id:f.id});ok++;}
+  catch(e){try{await rpc('dc5_cancel_upload',{p_file_id:f.id})}catch{}throw e;}
+  }catch(e){errs.push(`${file.name}: ${e.message}`)}
+ }await reload();if(ok)alertMsg(`${ok} arquivo(s) enviado(s).`);if(errs.length)alertMsg(errs.join(' | ').slice(0,280),'error');
+ }finally{busy(false)}}
+async function shareFile(f){formModal('Compartilhar com limite',[{id:'hours',label:'Validade em horas (1–168)',type:'number',value:'24',min:1,maxnum:168},{id:'maxDownloads',label:'Tentativas permitidas (1–25)',type:'number',value:'5',min:1,maxnum:25}],async v=>{
+ const result=await edge('create',{fileId:f.id,hours:Number(v.hours),maxDownloads:Number(v.maxDownloads)});
+ const link=location.origin+location.pathname+'#share='+result.token;
+ const box=node('div');box.append(node('p','dialog-help','Copie este link agora: o token só é mostrado no momento da criação. Guarde-o de maneira segura.'));
+ const inp=node('input','breakall');inp.readOnly=true;inp.value=link;box.append(inp,elButton('Copiar link',async()=>{await navigator.clipboard.writeText(link);alertMsg('Link copiado.')},'primary'));
+ setTimeout(()=>simpleDialog('Link temporário criado',box),70);
+ alertMsg('Compartilhamento criado.');
+ },'Gerar link')}
+async function revokeShare(s){if(!confirm('Revogar este compartilhamento?'))return;await edge('revoke',{id:s.id,workspaceId:S.workspace.id});await reload()}
+async function addMember(){formModal('Adicionar membro existente',[{id:'userId',label:'ID UUID de uma conta Supabase Auth existente',placeholder:'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'},{id:'role',label:'Papel',type:'select',options:(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}))}],async v=>{if(!/^[0-9a-f-]{36}$/i.test(v.userId))throw Error('UUID inválido. Cadastre primeiro a conta no Supabase Auth.');await addRow('dc5_members',{workspace_id:S.workspace.id,user_id:v.userId,role:v.role,active:true})},'Associar à equipe')}
+async function editMember(m){const options=(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}));formModal('Permissão do membro',[{id:'role',label:'Papel',type:'select',options},{id:'active',label:'Acesso',type:'select',options:[{value:'true',label:'Ativo'},{value:'false',label:'Bloqueado'}]}],async v=>{await req(`/rest/v1/dc5_members?${filter('workspace_id','eq',S.workspace.id)}&${filter('user_id','eq',m.user_id)}`,{method:'PATCH',body:{role:v.role,active:v.active==='true'}})},'Atualizar acesso');$('dialogBody').querySelector('[name=role]').value=m.role;$('dialogBody').querySelector('[name=active]').value=String(m.active)}
+function exportAudit(){const lines=[['id','data','autor','acao','item','detalhe'],...S.audit.map(x=>[x.id,x.created_at,x.actor,x.action,x.item_id,x.detail])];const csv=lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');saveBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),'auditoria-condutor.csv')}
+function legal(which){const b=node('div');const title=which==='terms'?'Termos de uso':'Política de privacidade';b.append(node('p','dialog-help',which==='terms'?'Uso permitido somente para colaboradores autorizados. Não armazene conteúdo ilícito. O administrador da organização define acesso, cotas, retenção e políticas de segurança. O serviço e sua disponibilidade dependem da infraestrutura configurada. Este texto é um modelo e precisa de revisão jurídica antes da oferta comercial.':'O aplicativo trata e-mail de acesso, identificadores de contas, metadados de arquivos e registros de auditoria. O controlador deve informar base legal, contatos, retenção, direitos dos titulares, localização dos dados e medidas de segurança. O conteúdo dos documentos é armazenado em bucket privado do projeto Supabase contratado. Este texto é orientativo e necessita adaptação à LGPD e ao tratamento real.'));simpleDialog(title,b)}
+async function showLoggedIn(){setText('profileName',S.user.email||'Conta');$('authScreen').hidden=true;$('shell').hidden=false;await reload();setView('overview')}
+async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});setSession(d);S.user=d.user;await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
+async function resume(){if(!READY)return;S.session=stored();if(!S.session?.access_token)return;try{const r=await req('/auth/v1/user');S.user=r;await showLoggedIn()}catch(e){console.warn('Sessão encerrada',e);clearSession();}}
+async function downloadShared(){const token=decodeURIComponent(location.hash.slice('#share='.length));if(!/^[a-f0-9]{64}$/.test(token))throw Error('Link inválido.');busy(true);
+ try{if(!READY)throw Error('Configuração Supabase indisponível.');
+  const res=await fetch(`${API}/functions/v1/${encodeURIComponent(cfg.shareFunction||'share')}`,{
+   method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({action:'consume',token}),cache:'no-store'});
+  if(!res.ok){let d;try{d=await res.json()}catch{}throw responseError(d,res.status)}
+  const cd=res.headers.get('Content-Disposition')||'';const match=cd.match(/filename\*=UTF-8''([^;]+)/i);
+  let name='arquivo-compartilhado';if(match)try{name=decodeURIComponent(match[1])}catch{}
+  saveBlob(await res.blob(),name);alertMsg('Download autorizado.');
+ }finally{busy(false)}}
+function bootstrap(){if(!READY)setText('setupNotice','Configuração pendente: edite config.js, instale o SQL e publique a função de compartilhamento.');
+ const share=location.hash.startsWith('#share=');$('loginCard').hidden=share;$('shareCard').hidden=!share;
+ $('loginForm').addEventListener('submit',safe(login));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
+ $('downloadShared').addEventListener('click',safe(downloadShared));$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);$('shareCard').hidden=true;$('loginCard').hidden=false});
+ $('mobileNav').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+ $('workspaceSelect').addEventListener('change',safe(async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;S.folder=null;S.cleanReport=null;await loadScope();await refreshView();await renderMiniAudit()}));
+ $('newWorkspace').addEventListener('click',safe(createWorkspace));
+ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',safe(async()=>setView(b.dataset.view))));
+ $('newFolder').addEventListener('click',safe(createFolder));$('upload').addEventListener('click',()=>$('fileInput').click());$('heroUpload').addEventListener('click',()=>$('fileInput').click());
+ $('fileInput').addEventListener('change',safe(async e=>{await uploadFiles(e.target.files);e.target.value=''}));
+ $('search').addEventListener('input',()=>{if(['overview','files','trash'].includes(S.view))refreshView()});$('refresh').addEventListener('click',safe(reload));
+ $('closeDialog').addEventListener('click',()=>$('dialog').close());$('dialog').addEventListener('click',e=>{if(e.target===$('dialog'))$('dialog').close()});
+ $('termsButton').addEventListener('click',()=>legal('terms'));$('privacyButton').addEventListener('click',()=>legal('privacy'));$('privacyNav').addEventListener('click',()=>legal('privacy'));
+ if(!share)resume();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+bootstrap();
+window.DC5_TEST={validName,fmtSize};window.DC6_TEST={isTemporaryName,buildCleanFindings,cleanBytesByKind};
+})();
