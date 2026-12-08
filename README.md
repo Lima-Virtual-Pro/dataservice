@@ -26,6 +26,8 @@ Aplicação web para repositório documental privado, multi-organização, equip
 
 ## Documentação
 
+- [Changelog](CHANGELOG.md)
+
 - [Manual do Usuário](MANUAL_DE_USO.md)
 - [Casos de Uso](CASOS_DE_USO.md)
 - [Manual Técnico](MANUAL_TECNICO.md)
