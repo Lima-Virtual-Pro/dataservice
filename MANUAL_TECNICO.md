@@ -1,0 +1,163 @@
+# Manual Técnico — Dataservice Condutor Enterprise 6.0
+
+**Atualização:** 08/12/2026  
+**Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
+**Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
+**Contato técnico:** onsite.limavirtual@gmail.com
+
+## 1. Visão geral da arquitetura
+
+A solução é uma aplicação web estática/PWA com backend gerenciado pelo Supabase:
+
+- **Front-end:** HTML, CSS e JavaScript sem framework obrigatório, publicado no GitHub Pages.
+- **PWA:** manifest.webmanifest e sw.js para instalação e cache de recursos estáticos.
+- **Autenticação:** Supabase Auth, e-mail/senha e Google OAuth Authorization Code + PKCE.
+- **Banco:** PostgreSQL gerenciado pelo Supabase, com tabelas dc5_*, políticas RLS e helpers no schema privado dc5_private.
+- **Arquivos:** Supabase Storage em bucket privado dataservice-condutor-enterprise.
+- **Compartilhamento:** Edge Function dc5-share, que valida sessão para ações administrativas e entrega arquivos públicos por streaming mediante token.
+- **Smart Clean:** análise no navegador com SHA-256, somente leitura.
+
+## 2. Ambiente implantado
+
+| Item | Valor |
+|---|---|
+| Projeto Supabase | Lima Redator |
+| Project ref | xacuawtdrdqjoyxmkykg |
+| Região | ca-central-1 — Canadá |
+| URL API | https://xacuawtdrdqjoyxmkykg.supabase.co |
+| Front-end | https://lima-virtual-pro.github.io/dataservice/ |
+| Bucket | dataservice-condutor-enterprise — privado |
+| Limite por arquivo | 50 MiB |
+| Cota inicial por organização | 1 GiB |
+| Edge Function | dc5-share — ativa, verify_jwt=false com validação interna de JWT nas ações administrativas |
+
+O projeto Supabase é compartilhado com outros aplicativos Lima Virtual. Migrações, tabelas e bucket Dataservice usam nomes dedicados. Não alterar configurações globais de Auth, buckets, funções ou políticas de outras aplicações sem análise e autorização específicas.
+
+## 3. Estrutura de dados
+
+Tabelas principais:
+
+- public.dc5_workspaces: organizações e cota.
+- public.dc5_members: associação entre usuário e organização, papel e status ativo.
+- public.dc5_folders: estrutura de pastas.
+- public.dc5_files: metadados, status, tamanho e caminho do objeto no Storage.
+- public.dc5_shares: hash do token, validade, limite, uso e revogação.
+- public.dc5_audit: eventos operacionais.
+
+O schema dc5_private mantém helpers privilegiados e a allowlist de bootstrap. A tabela dc5_private.dc5_bootstrap_admin_emails não é legível pelo navegador. O endereço onsite.limavirtual@gmail.com foi incluído e confirmado como ativo para o primeiro proprietário.
+
+## 4. Autorização e isolamento
+
+- RLS está habilitado nas tabelas de negócio Dataservice.
+- As políticas vinculam leitura e escrita a membros ativos e seus papéis.
+- O cliente usa somente a chave publicável do Supabase em config.js.
+- Chaves sb_secret, service_role e segredos Google não devem ser publicados.
+- A função pública dc5_create_workspace(text) é SECURITY INVOKER; delega a operação a dc5_private.create_workspace(text), helper SECURITY DEFINER no schema privado.
+- O helper valida auth.uid(), nome e condição owner/admin ou allowlist antes do INSERT.
+- O gatilho dc5_bootstrap_owner cria a associação owner na mesma transação.
+- anon não pode executar a função pública de criação.
+
+### Criação de organização
+
+Fluxo: front-end chama /rest/v1/rpc/dc5_create_workspace → wrapper SECURITY INVOKER → helper privado valida usuário → INSERT em dc5_workspaces → trigger cria dc5_members com role owner → resposta JSON retorna dados mínimos da organização.
+
+Testes SQL executados em 08/12/2026: sessão simulada da conta autorizada criou a organização e a associação owner; sessão simulada não autorizada foi recusada; transações de teste foram revertidas e contagens de organizações/membros permaneceram em zero. Isso valida a lógica no banco, mas não substitui o teste do navegador com o JWT real.
+
+## 5. Autenticação Google
+
+- Fluxo OAuth Authorization Code + PKCE.
+- O navegador gera code_verifier e code_challenge S256.
+- Supabase Auth encaminha ao Google e recebe o retorno.
+- A aplicação troca o código por sessão no endpoint PKCE.
+- O segredo do cliente Google fica no Supabase, nunca em config.js.
+- Redirect URI do provedor Google: https://xacuawtdrdqjoyxmkykg.supabase.co/auth/v1/callback.
+- Redirect URL permitido no Supabase: https://lima-virtual-pro.github.io/dataservice/.
+- Origem JavaScript: https://lima-virtual-pro.github.io.
+
+Login não equivale a autorização. A conta precisa estar associada a uma organização ou, para bootstrap, constar na allowlist privada.
+
+## 6. Pipeline de upload
+
+1. Front-end valida nome e tamanho (máximo 50 MiB).
+2. RPC dc5_reserve_upload valida papel, cota e pasta e cria reserva de metadados/caminho.
+3. Browser envia objeto ao bucket privado com JWT.
+4. RPC dc5_finalize_upload valida objeto e conclui o registro.
+5. Em falha, dc5_cancel_upload tenta cancelar a reserva.
+
+Downloads autenticados usam endpoint de objeto privado. Itens na lixeira continuam consumindo cota. A versão atual não oferece exclusão definitiva pelo painel.
+
+## 7. Compartilhamento temporário
+
+A Edge Function dc5-share:
+- limita CORS à origem https://lima-virtual-pro.github.io;
+- valida JWT no próprio handler para create, list e revoke;
+- cria token aleatório de 256 bits e armazena somente SHA-256;
+- limita validade a 1–168 horas e tentativas a 1–25;
+- usa RPC atômica dc5_consume_share;
+- faz streaming do objeto privado sem emitir URL assinada reutilizável;
+- não revela token completo novamente após a criação.
+
+verify_jwt=false é intencional para permitir a rota pública consume; as ações administrativas verificam o JWT dentro da função. Não alterar essa configuração sem revisar o fluxo.
+
+## 8. Smart Clean 6.0
+
+O módulo é acessível apenas a owner/admin. Inventaria até 5.000 registros, agrupa arquivos ativos de mesmo tamanho e baixa apenas grupos elegíveis dentro dos limites de 300 arquivos/512 MB para calcular SHA-256 localmente.
+
+Identifica duplicados exatos, nomes/extensões indicativos de arquivos auxiliares e itens na lixeira. Compartilhamentos ativos ou indisponíveis excluem itens da estimativa conservadora.
+
+**Não há exclusão, movimentação, restauração, quarentena ou alteração de metadados no Smart Clean.** A estimativa não é uma ordem de descarte. A análise pode gerar egress e consumo de memória.
+
+## 9. PWA e navegação responsiva
+
+O service worker armazena recursos estáticos, com versionamento de cache. config.js não é incluído no cache. Os documentos privados não ficam disponíveis offline.
+
+No layout responsivo, a barra lateral é um painel fixo/aderente; o bloco de navegação possui rolagem própria. No mobile, o painel é um drawer sobreposto com fundo de bloqueio e rolagem do corpo suspensa enquanto aberto. A área principal permanece independente.
+
+## 10. Observabilidade, backup e recuperação
+
+A auditoria da aplicação é básica e não substitui SIEM. Logs do provedor e monitoramento externo devem ser definidos conforme risco e plano contratado.
+
+Banco e objetos Storage exigem proteção e restauração conjunta. Um backup de PostgreSQL não recupera o conteúdo binário do bucket. Antes de produção, documentar RPO/RTO, retenção, cópia independente, teste de restauração, alertas, incidentes e responsáveis.
+
+## 11. Limitações conhecidas
+
+- Sem histórico de versões documentais.
+- Sem antivírus/antimalware incorporado.
+- Sem OCR, workflow, assinatura digital ou DLP.
+- Sem criptografia ponta a ponta.
+- Sem retenção legal/hold automatizados.
+- Sem expurgo definitivo pela interface.
+- Sem convite automático por e-mail.
+- Sem cobrança/licenciamento e limites de plano integrados ao produto.
+- Sem pentest, teste de carga ou restauração real comprovados.
+- Projeto Supabase em região canadense; transferência internacional requer avaliação LGPD e mecanismo válido.
+- Security Advisor do projeto compartilhado ainda sinaliza MFA com opções insuficientes e proteção contra senhas vazadas desativada. Não alterar configuração global sem avaliar os outros aplicativos.
+
+## 12. Migrações Dataservice
+
+Migrações aplicadas no projeto:
+- dataservice_condutor_enterprise_6_0
+- dataservice_condutor_security_hardening_1
+- dataservice_google_oauth_bootstrap_access
+- dataservice_workspace_creation_authorized_rpc
+- dataservice_workspace_creation_rpc_security_hardening
+
+Não reaplicar scripts antigos em produção. Consultar o histórico de migrações antes de qualquer atualização.
+
+## 13. Checklist mínimo de produção
+
+1. Teste real de login Google no domínio publicado.
+2. Teste real de criação de organização pela conta allowlisted.
+3. Teste negativo com conta não autorizada.
+4. Teste de isolamento entre duas organizações e dois usuários.
+5. Upload/download, limites, falhas e concorrência.
+6. Links com expiração, limite e revogação.
+7. Teste Smart Clean com dados fictícios.
+8. Pentest, análise de dependências e teste de carga.
+9. Backup/restauração de banco e objetos.
+10. Revisão jurídica LGPD, transferência internacional, DPA, termos e privacidade.
+11. Definição de planos, cobrança, suporte, SLA e operação.
+12. Aceite formal de Segurança, TI, Jurídico/Privacidade e negócio.
+
+---
+Este manual descreve a arquitetura e o estado conhecido em 08/12/2026. Atualizar após cada migração ou mudança de infraestrutura.
