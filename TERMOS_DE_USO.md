@@ -56,7 +56,7 @@ Smart Clean é uma ferramenta de análise somente leitura. Pode identificar dupl
 
 ## 8. Segurança e limitações
 
-A versão 6.0 utiliza autenticação Supabase, papéis, políticas RLS, bucket privado e links com token controlado. Não possui criptografia ponta a ponta, antivírus/antimalware incorporado, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação, DLP ou auditoria imutável.
+A versão 6.0.2 utiliza autenticação Supabase, papéis, políticas RLS, bucket privado e links com token controlado. Não possui criptografia ponta a ponta, antivírus/antimalware incorporado, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação, DLP ou auditoria imutável.
 
 O cliente não deve inserir dados de alta sensibilidade até concluir a homologação, avaliação de riscos, contratos e controles adicionais exigidos pelo seu contexto.
 
