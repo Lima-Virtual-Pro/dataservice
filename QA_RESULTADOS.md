@@ -1,4 +1,4 @@
-# QA — Dataservice Condutor Enterprise 6.0.2 — Lima Redator
+# QA — Dataservice Condutor Enterprise 6.0.3 — Lima Redator
 
 **Atualização:** 08/12/2026  
 **Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
@@ -172,3 +172,27 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 ## 8. Conclusão
 
 A infraestrutura Supabase, a autorização de criação e a gestão de membros por e-mail passaram nos testes SQL transacionais. O usuário também reportou a recuperação da lixeira, o download por link e o teste do limite/quantidade de downloads. O login Google foi reportado como funcional. A criação pela sessão real, o upload e os testes E2E da nova tela de equipe ainda precisam ser confirmados. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
+
+
+## 4.3 Proteção contra exclusão acidental — patch 6.0.3
+
+### Implementação
+- Arquivos: botão de exclusão indica etapa 1/3; etapa 2 mostra nome, localização e tamanho; etapa 3 exige digitar exatamente `EXCLUIR`. A operação continua sendo envio à Lixeira, com possibilidade de restauração.
+- Pastas: botão de exclusão indica etapa 1/3; etapa 2 apresenta localização e contagem de arquivos/subpastas; etapa 3 exige digitar exatamente `EXCLUIR`.
+- Exclusão permanente de pasta é permitida apenas quando não há arquivos vinculados (inclusive na Lixeira) nem subpastas.
+- Se o inventário de pastas ou arquivos alcançar 1.000 registros, a operação é bloqueada para evitar contagem incompleta.
+- A sessão bloqueia operações simultâneas enquanto uma exclusão está em andamento.
+
+### Verificações realizadas
+| Verificação | Resultado |
+|---|---|
+| Política RLS `dc5_folders_delete` limitada a owner/admin/editor | **VERIFICADO** |
+| FKs de pasta/arquivo com regra `NO ACTION` | **VERIFICADO** |
+| Trigger `dc5_folder_audit` para INSERT/UPDATE/DELETE | **VERIFICADO** |
+| Fluxo de arquivo preserva RPC existente de envio à Lixeira | **VERIFICADO NO CÓDIGO** |
+| Pasta não vazia bloqueada antes da chamada DELETE | **VERIFICADO NO CÓDIGO** |
+| Bloqueio quando inventário atinge 1.000 linhas | **VERIFICADO NO CÓDIGO** |
+| Sintaxe JavaScript após patch | **PENDENTE DE EXECUÇÃO LOCAL** |
+| Teste E2E visual no navegador publicado (arquivo, pasta vazia, pasta não vazia e cancelamento) | **PENDENTE** |
+
+Nenhum arquivo ou pasta real foi excluído durante esta atualização. Não foi executada mutação no banco de dados para esta funcionalidade.
