@@ -1,67 +1,83 @@
-# Avaliação comercial — Dataservice Condutor Enterprise 6.0
+# Avaliação comercial e valor de mercado — Dataservice Condutor Enterprise 6.0
 
-**Data de referência: 7 de dezembro de 2026.** Valores em reais são recomendações comerciais preliminares, não cotação oficial nem laudo de avaliação.
+**Data de referência:** 08/12/2026  
+**Natureza:** estimativa indicativa do ativo de software e hipótese de preço. Não é laudo independente nem avaliação de empresa com receita.
 
-## 1. Posicionamento atual
+## 1. Posicionamento
 
-O produto se posiciona como repositório empresarial de arquivos com multi-organização, perfis de acesso, cotas, compartilhamento controlado, auditoria básica e análise de duplicados/arquivos candidatos. É mais especializado em governança de arquivos do que um drive pessoal, mas ainda não é um GED/ECM completo: não possui OCR, workflow de aprovação, assinatura digital, versionamento histórico, retenção regulatória automatizada, SSO corporativo, antivírus ou SLA medido.
+O Dataservice é um repositório empresarial de arquivos com multi-organização, papéis de acesso, cotas, pastas, upload/download, links temporários, auditoria operacional e Smart Clean somente leitura.
 
-## 2. Referências públicas de preços
+O posicionamento mais defensável é **gestão e compartilhamento controlado de arquivos para pequenas equipes**, com governança básica. Não deve ser apresentado como substituto completo de SharePoint, Google Drive ou GED/ECM corporativo: ainda não possui OCR, workflow, assinatura digital, versionamento histórico, antivírus, DLP, retenção regulatória automatizada, SSO empresarial ou auditoria imutável.
 
-| Solução consultada | Preço público observado | Observação de comparabilidade |
+## 2. Referências de preços públicos
+
+Valores observados em páginas oficiais consultadas em dezembro de 2026. Planos, promoções, impostos, moeda e ciclo de cobrança podem mudar.
+
+| Solução | Referência pública observada | Comparabilidade |
 |---|---:|---|
-| Google Workspace Business Starter | R$ 32,72/usuário/mês no anual (preço promocional exibido) ou R$ 39,20; 30 GB por usuário | Suíte de produtividade, e-mail e Drive; não é GED puro. |
-| Microsoft 365 Business Basic | R$ 33,40/usuário/mês no anual | Inclui OneDrive/SharePoint e produtividade; não é comparação direta. |
-| NuvDoc Essencial | R$ 199,90/mês no anual (ou R$ 249,90 mensal) | Página informa até 150 usuários e 10 GB; posicionamento de gestão documental. |
-| Wedoks Essential | R$ 497/mês | Página informa 2 usuários e 10 GB, com módulos opcionais. |
-| Coestar DocStar PRO Essencial | R$ 590/mês | Até 5 usuários e 300 GB, com OCR e controle de acesso. |
-| Sistema Gerenciar Light | A partir de R$ 89/mês | Preço indicado para 1 usuário e 1 GB. |
+| Google Workspace Business Starter | R$ 40,90 por usuário/mês no anual ou R$ 49 no flexível | Suíte de produtividade, e-mail e Drive; não é GED puro |
+| Microsoft 365 Business Basic | R$ 33,40 por usuário/mês no anual ou R$ 40,08 mensal, antes de impostos | Inclui produtividade, e-mail e armazenamento; não é comparação direta |
+| Dropbox Standard | US$ 15 por usuário/mês | Armazenamento e colaboração em equipe |
+| Dropbox Advanced | US$ 24 por usuário/mês | Mais controles administrativos e recursos avançados |
 
-As páginas e valores podem mudar; confirmar diretamente antes de publicar tabela comercial. As ofertas não são equivalentes em armazenamento, suporte, OCR, assinatura, workflow, segurança e implantação.
+Esses preços são referências de posicionamento, não equivalência funcional. A proposta do Dataservice precisa demonstrar valor em permissões por organização, compartilhamento com prazo/limite, administração e operação local em português.
 
-## 3. Proposta de preço para lançamento controlado
+## 3. Hipótese de preço para pilotos
 
-| Plano proposto | Limite inicial sugerido | Preço mensal sugerido |
+Os valores abaixo são **hipóteses para teste comercial**, não planos já automatizados no software. A versão atual não possui checkout, assinatura, bloqueio por inadimplência ou limites de usuários/armazenamento vinculados automaticamente ao plano.
+
+| Plano piloto a validar | Escopo comercial sugerido | Preço de teste sugerido |
 |---|---|---:|
-| Essencial | Até 5 usuários, 50 GB | **R$ 129** |
-| Equipe | Até 15 usuários, 200 GB | **R$ 249** |
-| Profissional | Até 30 usuários, 500 GB | **R$ 499** |
-| Corporativo | Mais usuários, armazenamento e implantação sob medida | **A partir de R$ 899** |
+| Essencial | Até 5 usuários e 50 GB, após implementar cota de plano | R$ 99–149/mês |
+| Equipe | Até 15 usuários e 200 GB, após implementar cota de plano | R$ 199–299/mês |
+| Profissional | Até 30 usuários e 500 GB, após implementar cota de plano | R$ 399–599/mês |
+| Corporativo | Implantação, suporte, ambiente e limites sob medida | Sob proposta |
 
-Recomendação: cobrar implantação/migração separadamente, a partir de R$ 490, após diagnóstico. Armazenamento adicional, suporte prioritário e ambiente dedicado devem ser precificados depois de medir o custo real de infraestrutura, transferência, backup, suporte e impostos. Não anunciar SLA 99,9%, retenção legal ou segurança certificada sem implementar e medir esses compromissos.
+Implantação, migração, treinamento, suporte prioritário, backup independente e armazenamento adicional devem ser orçados separadamente. Não publicar SLA 99,9%, recuperação garantida ou certificação de segurança sem implementação, medição e contrato.
 
-## 4. Custos de infraestrutura e margem
+## 4. Custo de infraestrutura
 
-A página oficial do Supabase consultada informa plano Pro a partir de US$ 25/mês, com 100 GB de Storage e 250 GB de egress incluídos; excedentes publicados incluem US$ 0,0213/GB/mês de Storage e US$ 0,09/GB de egress não cacheado (ver links). Há também custos de compute por projeto, backups, domínio, monitoramento, suporte, impostos e operação. A cota é compartilhada na organização Supabase, não por cliente final.
+A página oficial do Supabase informa plano Pro a partir de US$ 25/mês, 100 GB de Storage e 250 GB de egress incluídos, com cobrança adicional publicada de US$ 0,0213 por GB/mês de armazenamento e US$ 0,09 por GB de egress não cacheado acima da franquia. A computação por projeto, impostos, domínio, suporte, monitoramento, backup independente e operação podem gerar custos adicionais.
 
-O scanner Smart Clean baixa temporariamente arquivos para calcular hashes no navegador e pode aumentar o egress; a versão atual limita a 512 MB por análise. O plano comercial precisa incluir limite de análises e política de uso razoável. Não é recomendável hospedar cada cliente em um projeto Supabase separado sem cobrar implantação/infraestrutura, pois o compute pode tornar os planos de entrada inviáveis.
+O projeto atual é compartilhado com outros aplicativos. Portanto, não é correto atribuir todo o custo do projeto Supabase ao Dataservice sem medição de consumo por aplicação. Smart Clean baixa temporariamente candidatos para calcular hashes e pode gerar egress; o limite atual é 512 MB por análise.
 
-## 5. Valor de mercado do software hoje
+Antes de definir margem, medir por cliente: armazenamento médio, downloads/egress, número de usuários ativos, uploads, chamadas Edge, compute, suporte e custo de backup/restauração.
 
-**Estimativa indicativa do ativo de software (código, interface, arquitetura e documentação), sem carteira de clientes e sem receita recorrente comprovada: R$ 15.000 a R$ 35.000.** Esta é uma faixa de negociação preliminar, não uma avaliação independente. A faixa aplica desconto relevante porque a versão 6.0 ainda não foi conectada e homologada em Supabase real, não tem pentest, teste de carga, operação monitorada, clientes pagantes ou evidência de retenção. O Smart Clean é somente leitura e não representa ainda um motor de limpeza automatizada.
+## 5. Estimativa indicativa de valor do software
 
-Não confundir este valor com o valor de uma empresa SaaS em operação. Sem MRR/ARR, churn, margem bruta, CAC, LTV e crescimento, não é adequado aplicar um múltiplo de receita ao Dataservice. Quando houver receita recorrente e retenção, a avaliação deverá usar fluxo de caixa e múltiplos de ARR/SDE comparáveis, ajustados ao porte e ao risco.
+**Faixa preliminar sugerida para o ativo de software atual: R$ 15.000 a R$ 35.000.**
 
-Como referência internacional, a Array Capital resume mediana privada de 3,1x receita em Q1 2026, citando dados da Aventis; a Acquire.com reporta mediana de 3,9x lucro para SaaS vendidos em 2024 e 2025 em seu marketplace. Esses números descrevem negócios com receita e/ou lucro, não código pré-receita, e não devem ser aplicados diretamente ao valor atual do software.
+Essa faixa considera código, interface, arquitetura, controles RLS, integração Supabase, login Google PKCE, armazenamento privado, compartilhamento controlado, Smart Clean e documentação. É uma estimativa de negociação do ativo tecnológico, não valor de uma empresa SaaS em operação.
 
-### Como aumentar o valor de forma defensável
+Fatores que limitam o valor hoje:
+- criação de organização ainda depende de validação real no navegador com a conta Google;
+- testes SQL simulados aprovam a lógica da RPC, mas não substituem E2E com sessão real;
+- ausência de clientes pagantes, MRR/ARR, churn, CAC, LTV e histórico de retenção;
+- ausência de pentest, teste de carga e backup/restauração comprovados;
+- pendências LGPD e transferência internacional;
+- cobrança, planos e limites comerciais não estão integrados.
 
-1. Implantar em ambiente separado de homologação e concluir testes reais de RLS, isolamento entre organizações, Storage, Auth, Edge Functions e recuperação de backup.
-2. Adicionar antivírus, versionamento, retenção configurável, quarentena reversível, aprovação dupla e auditoria de expurgo antes de oferecer limpeza efetiva.
-3. Fazer pentest, revisão LGPD, termos/contratos, política de retenção, DPA e plano de incidentes.
-4. Obter 5–10 clientes-piloto, medir ativação, uso, churn, suporte e custo por GB/cliente.
-5. Converter pilotos em MRR recorrente e publicar SLA apenas com observabilidade e capacidade comprovadas.
+**Não aplicar múltiplos de ARR ou lucro sem receita comprovada.** Quando houver clientes e recorrência, a avaliação deve considerar MRR/ARR, margem bruta, churn, CAC, LTV, crescimento, concentração de clientes, custo de infraestrutura e risco técnico.
 
-## 6. Fontes públicas consultadas
+## 6. O que elevaria o valor
+
+1. Concluir login, criação de organização, upload/download e compartilhamento em navegador real.
+2. Demonstrar isolamento entre organizações com testes automatizados.
+3. Realizar pentest e análise de dependências.
+4. Testar backup e restauração do banco e dos objetos.
+5. Formalizar LGPD, transferência internacional, DPA, termos e política de privacidade.
+6. Implementar cobrança, planos, limites de usuários e armazenamento, gestão de assinatura e cancelamento.
+7. Obter 5–10 clientes-piloto e medir ativação, uso, suporte, churn e margem.
+8. Adicionar antivírus, versionamento, retenção, quarentena reversível e dupla aprovação se o mercado-alvo exigir.
+
+## 7. Fontes públicas consultadas
 
 - Google Workspace Brasil: https://workspace.google.com/intl/pt-BR/business/
-- Microsoft 365 Brasil: https://www.microsoft.com/pt-br/microsoft-365/business
-- NuvDoc: https://nuvdoc.com.br/
-- Wedoks: https://wedoks.com.br/
-- Coestar DocStar PRO: https://www.coestarsoftwares.com.br/planos
-- Sistema Gerenciar: https://grupogerenciar.com.br/sistema-gerenciar/
+- Google Workspace — comparação de cobrança: https://knowledge.workspace.google.com/admin/billing/compare-flexible-and-annual-fixed-term-payment-plans?hl=pt-br
+- Microsoft 365 Business Basic: https://www.microsoft.com/pt-br/microsoft-365/business/microsoft-365-business-basic/
+- Dropbox Business: https://www.dropbox.com/pt_BR/business/plans-comparison
 - Supabase Pricing: https://supabase.com/pricing
 - Supabase Storage Pricing: https://supabase.com/docs/guides/storage/pricing
-- Supabase Billing: https://supabase.com/docs/guides/platform/billing-on-supabase
-- Array Capital — SaaS valuation multiples: https://www.arraycapital.com/insights/saas-valuation-multiples/
-- Acquire.com — January 2026 acquisition multiples report: https://blog.acquire.com/acquire-com-biannual-acquisition-multiples-report-jan-2026/
+- Supabase Egress: https://supabase.com/docs/guides/platform/manage-your-usage/egress
+
+**Conclusão comercial:** há um ativo de software com funcionalidades diferenciadas e potencial de venda para pequenas equipes, mas a liberação comercial deve permanecer condicionada à homologação E2E, segurança, LGPD, transferência internacional, billing, suporte e documentação contratual.
