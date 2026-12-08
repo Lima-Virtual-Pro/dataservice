@@ -1,4 +1,4 @@
-# QA — Dataservice Condutor Enterprise 6.0.1 — Lima Redator
+# QA — Dataservice Condutor Enterprise 6.0.2 — Lima Redator
 
 **Atualização:** 08/12/2026  
 **Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
@@ -95,6 +95,36 @@ Esses resultados foram informados pelo usuário; não foram executados diretamen
 O teste utilizou uma organização e contas Auth já existentes em transação revertida. Snapshot do banco após a operação: 1 organização e 1 associação owner ativa; nenhum membro de teste permaneceu. Não houve alteração persistente em memberships reais.
 
 **Pendente:** teste E2E da interface publicada com duas contas reais, incluindo edição, bloqueio, remoção e confirmação de que a segunda conta visualiza apenas a organização em que foi associada.
+
+## 4.2 Compartilhamento condicionado a e-mail — patch 6.0.2
+
+### Implementação aplicada
+- A criação do link exige e-mail do destinatário e persiste o endereço normalizado em `dc5_shares.recipient_email`.
+- A página pública exige que o destinatário digite o mesmo endereço.
+- A Edge Function `dc5-share` foi implantada na versão 2.
+- A RPC antiga `dc5_consume_share(text)` foi removida; a nova `dc5_consume_share(text,text)` recebe hash do token e e-mail.
+- EXECUTE da RPC nova foi concedido somente a `service_role`; `anon` e `authenticated` foram verificados sem permissão.
+- Os 2 links antigos ainda utilizáveis foram revogados. Após a migração, a consulta confirmou zero links legados utilizáveis.
+- O cache do service worker foi atualizado para forçar a versão 6.0.2 do front-end.
+
+### QA executado no banco
+| Cenário | Resultado |
+|---|---|
+| RPC antiga removida | **PASSOU** |
+| RPC nova presente | **PASSOU** |
+| anon/authenticated sem EXECUTE | **PASSOU** |
+| service_role com EXECUTE | **PASSOU** |
+| Links antigos utilizáveis após migração | **0** |
+| E-mail divergente não autoriza | **PASSOU** |
+| E-mail correto com espaços e caixa diferente é normalizado | **PASSOU** |
+| Limite de downloads continua atômico | **PASSOU** |
+| Rollback do registro/arquivo fictício de QA | **CONFIRMADO** |
+
+O teste transacional usou arquivo e compartilhamento fictícios, com rollback; nenhum arquivo ou compartilhamento de cliente foi criado. A função de banco foi testada, mas não foi realizado download HTTP real pela Edge Function nesta sessão.
+
+**Pendente:** teste E2E no navegador publicado: gerar link com um e-mail, tentar baixar com e-mail diferente (deve falhar), repetir com o e-mail correto (deve baixar), conferir contador e revogar o link. O teste precisa ser feito com um arquivo de homologação, não com documento real sensível.
+
+**Limitação explícita:** o recurso compara o texto do e-mail digitado e não comprova a posse da caixa postal. Não envia código ou OTP e não equivale a autenticação de identidade.
 
 ## 5. Security Advisor
 
