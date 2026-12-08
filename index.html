@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
- <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#091b34"><meta name="description" content="Dataservice Condutor Enterprise 6.0.1: arquivos, equipes e gestão segura de membros.">
+ <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#091b34"><meta name="description" content="Dataservice Condutor Enterprise 6.0.2: arquivos, equipes e gestão segura de membros.">
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; font-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
- <title>Dataservice Condutor Enterprise 6.0.1 | Arquivos e Smart Clean</title>
+ <title>Dataservice Condutor Enterprise 6.0.2 | Arquivos e Smart Clean</title>
  <link rel="icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/styles.css">
  <script src="config.js" defer></script><script src="assets/app.js" defer></script>
 </head>
@@ -18,7 +18,7 @@
 </button>
 <div class="auth-divider"><span>ou entre com e-mail e senha</span></div>
 <form id="loginForm"><label for="loginEmail">E-mail corporativo</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="voce@empresa.com"><label for="loginPass">Senha</label><input id="loginPass" type="password" autocomplete="current-password" required placeholder="Sua senha"><button class="primary full" id="loginButton" type="submit">Entrar com segurança <span aria-hidden="true">→</span></button></form><p class="auth-note" id="setupNotice">Verificando a configuração do Supabase...</p></div>
-  <div class="auth-card" id="shareCard" hidden><span class="tiny-label">DOCUMENTO COMPARTILHADO</span><h2>Download protegido</h2><p>Este acesso poderá expirar, ser revogado ou atingir o limite permitido.</p><button class="primary full" id="downloadShared">Baixar documento</button><button class="subtle full" id="leaveShare">Voltar ao login</button></div>
+  <div class="auth-card" id="shareCard" hidden><span class="tiny-label">DOCUMENTO COMPARTILHADO</span><h2>Download protegido</h2><p>Informe o mesmo e-mail autorizado pelo responsável que gerou o link. A comparação não envia código nem comprova a posse da caixa postal.</p><label for="sharedEmail">E-mail autorizado</label><input id="sharedEmail" type="email" autocomplete="email" required maxlength="254" placeholder="seu-email@empresa.com"><button class="primary full" id="downloadShared">Validar e baixar documento</button><button class="subtle full" id="leaveShare">Voltar ao login</button></div>
 </section>
 <div id="shell" class="shell" hidden>
   <div id="navScrim" class="nav-scrim" hidden></div>
@@ -41,7 +41,7 @@
   <div class="metric-grid"><article class="metric"><span class="metric-icon blue">▣</span><div><small>Arquivos ativos</small><strong id="metricFiles">—</strong><span>Na organização</span></div></article><article class="metric"><span class="metric-icon emerald">☁</span><div><small>Armazenamento</small><strong id="metricStorage">—</strong><span id="quotaInfo">Limite contratado</span></div></article><article class="metric"><span class="metric-icon purple">♧</span><div><small>Usuários ativos</small><strong id="metricPeople">—</strong><span>Membros autorizados</span></div></article><article class="metric"><span class="metric-icon orange">⇧</span><div><small>Compartilhamentos</small><strong id="metricShares">—</strong><span>Links no período</span></div></article></div>
   <section class="panel"><div class="panel-header"><div><span class="tiny-label" id="panelEyebrow">CENTRAL DE OPERAÇÕES</span><h2 id="panelTitle">Arquivos e pastas</h2><p id="panelSubtitle">Documentos privados da sua organização</p></div><div class="toolbar" id="fileToolbar"><button id="newFolder" class="outline">＋ Nova pasta</button><button id="upload" class="primary">↑ Enviar arquivos</button></div></div><div id="breadcrumbs" class="breadcrumbs"></div><div id="filesControls" class="file-controls"><input id="search" type="search" placeholder="Buscar pelo nome ou descrição..." aria-label="Buscar arquivos e pastas"><button id="refresh" class="outline small">↻ Atualizar</button></div><div id="results" class="results" aria-live="polite"></div></section>
   <div class="bottom-grid"><section class="panel tip-panel"><h3>◈ Governança e proteção</h3><p>Permissões são validadas no servidor. Não publique credenciais administrativas no navegador; habilite HTTPS, MFA e rotinas de recuperação antes do uso empresarial.</p><span class="tip-chip">SEGURANÇA PRIMEIRO</span></section><section class="panel activity-panel"><h3>◷ Operações recentes</h3><div id="miniActivity">Selecione uma organização para consultar os registros.</div></section></div>
-  <footer>Dataservice Condutor Enterprise 6.0.1 · Smart Clean · © Nailson Lima <span><button id="termsButton">Termos de uso</button><button id="privacyButton">Política de privacidade</button></span></footer>
+  <footer>Dataservice Condutor Enterprise 6.0.2 · Smart Clean · © Nailson Lima <span><button id="termsButton">Termos de uso</button><button id="privacyButton">Política de privacidade</button></span></footer>
   </main></div>
 </div>
 <input id="fileInput" type="file" multiple hidden>
