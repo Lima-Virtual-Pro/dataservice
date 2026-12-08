@@ -1,5 +1,21 @@
 # Changelog — Dataservice Condutor Enterprise
 
+## 6.0.3 — 08/12/2026
+
+### Proteção contra exclusão acidental
+- A ação de enviar arquivo à Lixeira exige três etapas: clique inicial, confirmação com nome/localização/tamanho e digitação exata de EXCLUIR.
+- A exclusão de pastas vazias também exige três etapas; a confirmação informa a localização e as quantidades de arquivos e subpastas afetados.
+- Pastas com arquivos vinculados (inclusive itens na Lixeira) ou subpastas não podem ser excluídas; a interface bloqueia a operação para evitar exclusão em cascata.
+- Se o inventário alcançar o limite de 1.000 registros, a exclusão da pasta é bloqueada porque não é possível garantir a contagem completa.
+- A exclusão de pasta é registrada pelo gatilho de auditoria existente.
+- Duplo clique/execução concorrente na mesma sessão é bloqueado durante a operação.
+- O cache do service worker foi incrementado para 6.0.3.
+
+### QA desta atualização
+- Política RLS de exclusão de pastas e restrições de chave estrangeira verificadas no banco.
+- Gatilho de auditoria de pastas verificado.
+- Sintaxe JavaScript e teste visual E2E no navegador publicado ainda precisam ser confirmados.
+
 ## 6.0.2 — 08/12/2026
 
 ### Compartilhamento vinculado a e-mail
