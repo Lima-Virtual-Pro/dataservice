@@ -1,4 +1,4 @@
-# QA — Dataservice Condutor Enterprise 6.0.3 — Lima Redator
+# QA — Dataservice Condutor Enterprise 6.0.4 — Lima Redator
 
 **Atualização:** 08/12/2026  
 **Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
@@ -96,7 +96,7 @@ O teste utilizou uma organização e contas Auth já existentes em transação r
 
 **Pendente:** teste E2E da interface publicada com duas contas reais, incluindo edição, bloqueio, remoção e confirmação de que a segunda conta visualiza apenas a organização em que foi associada.
 
-## 4.2 Compartilhamento condicionado a e-mail — patch 6.0.2
+## 4.2 Compartilhamento condicionado a e-mail — patch 6.0.4
 
 ### Implementação aplicada
 - A criação do link exige e-mail do destinatário e persiste o endereço normalizado em `dc5_shares.recipient_email`.
@@ -105,7 +105,7 @@ O teste utilizou uma organização e contas Auth já existentes em transação r
 - A RPC antiga `dc5_consume_share(text)` foi removida; a nova `dc5_consume_share(text,text)` recebe hash do token e e-mail.
 - EXECUTE da RPC nova foi concedido somente a `service_role`; `anon` e `authenticated` foram verificados sem permissão.
 - Os 2 links antigos ainda utilizáveis foram revogados. Após a migração, a consulta confirmou zero links legados utilizáveis.
-- O cache do service worker foi atualizado para forçar a versão 6.0.2 do front-end.
+- O cache do service worker foi atualizado para forçar a versão 6.0.4 do front-end.
 
 ### QA executado no banco
 | Cenário | Resultado |
@@ -174,7 +174,7 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 A infraestrutura Supabase, a autorização de criação e a gestão de membros por e-mail passaram nos testes SQL transacionais. O usuário também reportou a recuperação da lixeira, o download por link e o teste do limite/quantidade de downloads. O login Google foi reportado como funcional. A criação pela sessão real, o upload e os testes E2E da nova tela de equipe ainda precisam ser confirmados. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
 
 
-## 4.3 Proteção contra exclusão acidental — patch 6.0.3
+## 4.3 Proteção contra exclusão acidental — patch 6.0.4
 
 ### Implementação
 - Arquivos: botão de exclusão indica etapa 1/3; etapa 2 mostra nome, localização e tamanho; etapa 3 exige digitar exatamente `EXCLUIR`. A operação continua sendo envio à Lixeira, com possibilidade de restauração.
@@ -197,3 +197,23 @@ A infraestrutura Supabase, a autorização de criação e a gestão de membros p
 | Teste E2E visual no navegador publicado (arquivo, pasta vazia, pasta não vazia e cancelamento) | **PENDENTE** |
 
 Nenhum arquivo ou pasta real foi excluído durante esta atualização. Não foi executada mutação no banco de dados para esta funcionalidade.
+
+
+## 4.4 Recuperação de senha por e-mail — patch 6.0.4
+
+| Verificação | Resultado |
+|---|---|
+| Botão **Esqueci minha senha** e validação do e-mail | **VERIFICADO NO CÓDIGO** |
+| Geração do verificador/desafio PKCE S256 | **VERIFICADO NO CÓDIGO** |
+| Solicitação `POST /auth/v1/recover` com redirect | **VERIFICADO NO CÓDIGO** |
+| Troca do código via `grant_type=pkce` | **VERIFICADO NO CÓDIGO** |
+| Nova senha e confirmação com mínimo de 8 caracteres | **VERIFICADO NO CÓDIGO** |
+| Atualização autenticada via `PUT /auth/v1/user` | **VERIFICADO NO CÓDIGO** |
+| Mensagem não revela se o e-mail existe | **VERIFICADO NO CÓDIGO** |
+| Nenhuma alteração de banco, Edge Function ou Auth global | **CONFIRMADO PELO ESCOPO DA ALTERAÇÃO** |
+| Sintaxe JavaScript após implementação | **PASSOU** |
+| Entrega real do e-mail/SMTP e template de recuperação | **PENDENTE** |
+| E2E: solicitar, abrir link no mesmo navegador, trocar senha e autenticar com nova senha | **PENDENTE** |
+| Teste de link expirado/reutilizado e link aberto em outro dispositivo | **PENDENTE** |
+
+A funcionalidade está implementada no front-end, mas não deve ser considerada homologada até que o SMTP/template e o fluxo real de e-mail sejam testados com conta de teste.
