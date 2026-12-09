@@ -266,6 +266,7 @@ async function loginGoogle(){
  if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
  busy(true);
  try{
+  localStorage.removeItem(RECOVERY_VERIFIER_KEY);
   const random=new Uint8Array(32);crypto.getRandomValues(random);
   const verifier=base64Url(random);sessionStorage.setItem(OAUTH_VERIFIER_KEY,verifier);
   const challenge=await pkceCodeChallenge(verifier);
@@ -322,7 +323,7 @@ function storedRecoveryVerifier(){
 }
 async function requestPasswordRecovery(){
  const email=String($('loginEmail').value||'').trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw Error('Informe seu e-mail no campo de login antes de solicitar a recuperação.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe seu e-mail no campo de login antes de solicitar a recuperação.');
  if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');
  if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
  busy(true);
