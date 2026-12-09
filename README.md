@@ -1,4 +1,4 @@
-# DATASERVICE CONDUTOR — ENTERPRISE 6.0.3
+# DATASERVICE CONDUTOR — ENTERPRISE 6.0.4
 
 Aplicação web para repositório documental privado, multi-organização, equipes, cotas, pastas, compartilhamento temporário, auditoria operacional e análise Smart Clean somente leitura.
 
@@ -8,9 +8,10 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Seis tabelas dc5_* com RLS e schema interno dc5_private.
 - Bucket privado dedicado dataservice-condutor-enterprise.
 - Edge Function dc5-share v2 ativa; CORS restrito ao domínio GitHub Pages.
-- Compartilhamentos 6.0.3: e-mail autorizado obrigatório, armazenado normalizado e comparado no servidor antes do download; sem OTP e sem envio de e-mail.
+- Compartilhamentos 6.0.4: e-mail autorizado obrigatório, armazenado normalizado e comparado no servidor antes do download; sem OTP e sem envio de e-mail.
 - RPC antiga de consumo sem e-mail removida; RPC nova restrita a service_role. Os dois links legados ainda utilizáveis foram revogados.
 - Login Google com PKCE implementado, além de e-mail/senha.
+- Recuperação de senha por e-mail com PKCE S256, troca de código no retorno e atualização autenticada da senha; não utiliza service_role nem altera configurações globais de Auth.
 - Allowlist privada do primeiro proprietário configurada para onsite.limavirtual@gmail.com.
 - RPC de criação de organização com wrapper SECURITY INVOKER e helper privado SECURITY DEFINER.
 - Gestão de membros por e-mail: RPCs SECURITY INVOKER com helpers privados, consulta de e-mails restrita a owner/admin e associação apenas de contas Auth confirmadas.
@@ -23,6 +24,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - O usuário confirmou teste de recuperação da lixeira, download por link e controle de quantidade/limite de downloads.
 - Upload de 50 MiB, expiração/revogação, isolamento, criação de organização com JWT real e demais gates continuam pendentes.
 - O produto permanece em homologação parcial, não liberado para documentos reais.
+- Recuperação de senha implementada no front-end; entrega do e-mail e retorno do link dependem do SMTP, do template de recuperação e da allowlist de redirecionamento do Supabase, ainda pendentes de E2E.
 
 ## Documentação
 
