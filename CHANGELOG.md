@@ -1,5 +1,22 @@
 # Changelog — Dataservice Condutor Enterprise
 
+## 6.0.4 — 08/12/2026
+
+### Recuperação de senha por e-mail
+- Incluído o botão **Esqueci minha senha** no login.
+- Solicitação usa Supabase Auth `POST /auth/v1/recover` com PKCE S256 e redirect para a página do Dataservice.
+- Verificador PKCE é guardado localmente por prazo limitado e usado uma única vez para trocar o código de retorno por sessão.
+- Tela de nova senha exige no mínimo 8 caracteres e confirmação idêntica; a atualização ocorre com sessão de recuperação autenticada.
+- Após atualizar, a sessão de recuperação é encerrada e o usuário volta ao login.
+- Resposta da solicitação não revela se o e-mail existe, evitando enumeração de contas.
+- Nenhuma tabela, função SQL, Edge Function, chave secreta ou configuração global do Supabase Auth foi alterada.
+- Entrega de e-mail depende do SMTP e do template/redirect allowlist existentes; E2E real permanece pendente.
+
+### QA desta atualização
+- Sintaxe JavaScript, fluxo de PKCE e referências de interface verificadas no código.
+- Envio real de e-mail, clique do link, troca de senha e login posterior ainda precisam de teste E2E com conta de teste.
+
+
 ## 6.0.3 — 08/12/2026
 
 ### Proteção contra exclusão acidental
