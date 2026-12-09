@@ -1,4 +1,4 @@
-# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.3
+# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.4
 
 **Estado em 08/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
 A implementação funcional está avançada, mas os itens críticos de homologação e governança ainda exigem evidência.
@@ -17,6 +17,12 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 - [ ] E2E da gestão de equipe publicada com duas contas reais (associar, editar, bloquear e remover).
 - [ ] Teste de isolamento entre organizações A e B.
 - [ ] MFA e proteção contra senhas vazadas avaliadas/configuradas sem prejudicar outros apps.
+- [x] Interface de recuperação de senha por e-mail com PKCE S256 implementada.
+- [x] Atualização de senha protegida por sessão de recuperação e retorno ao login.
+- [ ] Confirmar redirect URL na allowlist do Supabase sem remover URLs de outros aplicativos.
+- [ ] Verificar SMTP e template de recuperação sem alterar templates compartilhados sem autorização.
+- [ ] E2E real: solicitar link, receber e-mail, abrir no mesmo navegador, trocar senha e autenticar novamente.
+- [ ] Testar link expirado, reutilizado e aberto em outro navegador/dispositivo.
 - [ ] Processo de recuperação e revogação de sessão documentado.
 
 ## 2. Arquivos e Storage
