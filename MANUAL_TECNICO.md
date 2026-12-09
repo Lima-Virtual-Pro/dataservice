@@ -185,7 +185,7 @@ Não reaplicar scripts antigos em produção. Consultar o histórico de migraç�
 Este manual descreve a arquitetura e o estado conhecido em 08/12/2026. Atualizar após cada migração ou mudança de infraestrutura.
 
 
-## 12. Proteção contra exclusão acidental — patch 6.0.4
+## 12. Proteção contra exclusão acidental — patch 6.0.3
 
 - A primeira confirmação é o clique explícito no botão de exclusão.
 - A segunda confirmação exibe nome e localização; em pastas, inclui a contagem de arquivos (inclusive na Lixeira) e subpastas.
