@@ -1,4 +1,4 @@
-# Termos de Uso — Dataservice Condutor Enterprise 6.0.2
+# Termos de Uso — Dataservice Condutor Enterprise 6.0.4
 
 **Versão preliminar:** 1.0 · **Data:** 08/12/2026  
 **Canal de contato:** onsite.limavirtual@gmail.com
@@ -17,7 +17,7 @@ Ao acessar ou utilizar o serviço, o usuário declara ter autorização da organ
 
 ## 3. Contas, organizações e papéis
 
-Cada usuário deve utilizar sua própria conta e proteger suas credenciais. A autenticação pode ocorrer por Google ou e-mail/senha, conforme a configuração ativa. A autenticação não concede, por si só, acesso aos documentos.
+Cada usuário deve utilizar sua própria conta e proteger suas credenciais. A autenticação pode ocorrer por Google ou e-mail/senha, conforme a configuração ativa. A autenticação não concede, por si só, acesso aos documentos. Quando disponível, a recuperação de senha é solicitada por e-mail e exige a utilização do link de uso único no mesmo navegador/dispositivo que iniciou o pedido. O usuário deve manter acesso seguro à sua caixa postal e não compartilhar links de recuperação.
 
 A criação de organização é restrita a contas incluídas na allowlist de bootstrap ou a usuários com papel owner/admin ativo. O criador autorizado recebe papel owner. O proprietário administra os membros e os papéis dentro dos limites do sistema. O cliente é responsável por revisar acessos, remover usuários desligados e informar incidentes.
 
@@ -56,7 +56,7 @@ Smart Clean é uma ferramenta de análise somente leitura. Pode identificar dupl
 
 ## 8. Segurança e limitações
 
-A versão 6.0.2 utiliza autenticação Supabase, papéis, políticas RLS, bucket privado e links com token controlado. Não possui criptografia ponta a ponta, antivírus/antimalware incorporado, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação, DLP ou auditoria imutável.
+A versão 6.0.4 utiliza autenticação Supabase, papéis, políticas RLS, bucket privado e links com token controlado. Não possui criptografia ponta a ponta, antivírus/antimalware incorporado, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação, DLP ou auditoria imutável.
 
 O cliente não deve inserir dados de alta sensibilidade até concluir a homologação, avaliação de riscos, contratos e controles adicionais exigidos pelo seu contexto.
 
