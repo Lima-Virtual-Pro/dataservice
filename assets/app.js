@@ -16,7 +16,7 @@ const setText=(id,value)=>{if($(id))$(id).textContent=String(value)};
 function node(t,cls,text){const x=document.createElement(t);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x}
 function alertMsg(m,type='ok'){const d=node('div',type==='error'?'error':'',m);$('notify').append(d);setTimeout(()=>d.remove(),5500)}
 function safe(f){return async(...args)=>{try{await f(...args)}catch(e){console.error('Operação falhou',e);alertMsg(e?.message||'Operação não concluída','error')}}}
-function busy(t){S.loading=!!t;['upload','newFolder','newWorkspace','heroUpload','loginButton','googleLoginButton','forgotPasswordButton','saveNewPassword','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
+function busy(t){S.loading=!!t;['upload','newFolder','newWorkspace','heroUpload','loginButton','googleLoginButton','forgotPasswordButton','saveNewPassword','cancelPasswordUpdate','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
 function requireWorkspace(){if(!S.workspace)throw Error('Selecione uma organização primeiro.')}
 function stored(){try{return JSON.parse(sessionStorage.getItem('dc5_session')||'null')}catch{return null}}
 function setSession(data){const now=Math.floor(Date.now()/1000);S.session={...data,expires_at:data.expires_at||now+(data.expires_in||3600)};sessionStorage.setItem('dc5_session',JSON.stringify(S.session))}
@@ -290,7 +290,7 @@ async function finishGoogleCallback(){
  const authError=params.get('error_description')||params.get('error');
  if(authError){
   sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();
-  alertMsg(`Autenticação Google não concluída: ${authError}`.slice(0,220),'error');
+  alertMsg(`A autenticação não foi concluída: ${authError}. Se estava recuperando a senha, solicite um novo link e abra-o no mesmo navegador.`.slice(0,240),'error');
   return true;
  }
  if(!code)return false;
