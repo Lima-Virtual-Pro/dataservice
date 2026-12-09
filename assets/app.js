@@ -1,10 +1,10 @@
-/* Dataservice Condutor Enterprise 6.0.3 — three-step deletion protection; no administrative secrets. */
+/* Dataservice Condutor Enterprise 6.0.4 — three-step deletion protection; no administrative secrets. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
 const PUB=String(cfg.publishableKey||'');
 const READY=/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(API) && (/^sb_publishable_/.test(PUB)||/^eyJ/.test(PUB));
-const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024,OAUTH_VERIFIER_KEY='dc5_google_code_verifier';
+const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024,OAUTH_VERIFIER_KEY='dc5_google_code_verifier',RECOVERY_VERIFIER_KEY='dc5_password_recovery_pkce';
 const S={session:null,user:null,workspaces:[],workspace:null,role:null,folder:null,folders:[],files:[],members:[],shares:[],sharesAvailable:false,audit:[],cleanReport:null,view:'overview',loading:false,deleting:false};
 const ESC=document.createElement('span');
 const fmtSize=n=>{n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'};
@@ -16,7 +16,7 @@ const setText=(id,value)=>{if($(id))$(id).textContent=String(value)};
 function node(t,cls,text){const x=document.createElement(t);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x}
 function alertMsg(m,type='ok'){const d=node('div',type==='error'?'error':'',m);$('notify').append(d);setTimeout(()=>d.remove(),5500)}
 function safe(f){return async(...args)=>{try{await f(...args)}catch(e){console.error('Operação falhou',e);alertMsg(e?.message||'Operação não concluída','error')}}}
-function busy(t){S.loading=!!t;['upload','newFolder','newWorkspace','heroUpload','loginButton','googleLoginButton','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
+function busy(t){S.loading=!!t;['upload','newFolder','newWorkspace','heroUpload','loginButton','googleLoginButton','forgotPasswordButton','saveNewPassword','cleanScanButton'].forEach(id=>{if($(id))$(id).disabled=S.loading})}
 function requireWorkspace(){if(!S.workspace)throw Error('Selecione uma organização primeiro.')}
 function stored(){try{return JSON.parse(sessionStorage.getItem('dc5_session')||'null')}catch{return null}}
 function setSession(data){const now=Math.floor(Date.now()/1000);S.session={...data,expires_at:data.expires_at||now+(data.expires_in||3600)};sessionStorage.setItem('dc5_session',JSON.stringify(S.session))}
@@ -253,14 +253,14 @@ function legal(which){
   ['10. Incidentes e contato','Incidentes suspeitos devem ser comunicados imediatamente ao canal onsite.limavirtual@gmail.com, com identificação da organização, período e impacto conhecido. O procedimento de resposta, prazos de comunicação e responsabilidades devem ser formalizados no contrato e no plano de incidentes. Versão preliminar de 08/12/2026; requer revisão jurídica, confirmação dos suboperadores, mecanismos de transferência internacional e dados cadastrais do controlador/operador antes da oferta comercial.']
  ];
  const box=node('div','legal-content');
- box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.0.2 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 08/12/2026'));
+ box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.0.4 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 08/12/2026'));
  for(const [heading,body] of sections){box.append(node('h3',null,heading),node('p','legal-paragraph',body))}
  box.append(node('p','legal-contact','Contato: onsite.limavirtual@gmail.com'));
  simpleDialog(which==='terms'?'Termos de Uso':'Política de Privacidade',box);
 }
 async function showLoggedIn(){setText('profileName',S.user.email||'Conta');$('authScreen').hidden=true;$('shell').hidden=false;await reload();await setView('overview')}
 function base64Url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-async function googleCodeChallenge(verifier){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return base64Url(new Uint8Array(digest))}
+async function pkceCodeChallenge(verifier){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return base64Url(new Uint8Array(digest))}
 async function loginGoogle(){
  if(!READY)throw Error('Configure a URL e chave publicável em config.js.');
  if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
@@ -268,7 +268,7 @@ async function loginGoogle(){
  try{
   const random=new Uint8Array(32);crypto.getRandomValues(random);
   const verifier=base64Url(random);sessionStorage.setItem(OAUTH_VERIFIER_KEY,verifier);
-  const challenge=await googleCodeChallenge(verifier);
+  const challenge=await pkceCodeChallenge(verifier);
   const redirectTo=new URL('./',location.href).href;
   const target=new URL(`${API}/auth/v1/authorize`);
   target.searchParams.set('provider','google');
@@ -280,7 +280,7 @@ async function loginGoogle(){
 }
 function cleanOAuthCallbackUrl(){
  const url=new URL(location.href);
- ['code','error','error_description','error_code'].forEach(key=>url.searchParams.delete(key));
+ ['code','error','error_description','error_code','recovery'].forEach(key=>url.searchParams.delete(key));
  history.replaceState({},document.title,url.pathname+url.search+url.hash);
 }
 async function finishGoogleCallback(){
@@ -294,7 +294,7 @@ async function finishGoogleCallback(){
  }
  if(!code)return false;
  const verifier=sessionStorage.getItem(OAUTH_VERIFIER_KEY);
- if(!verifier){cleanOAuthCallbackUrl();throw Error('Não foi possível validar o retorno do Google. Inicie o login novamente no mesmo navegador.')}
+ if(!verifier){cleanOAuthCallbackUrl();throw Error('Não foi possível validar o link de autenticação. Se era uma recuperação de senha, solicite um novo link e abra-o no mesmo navegador em que fez o pedido.')}
  busy(true);
  try{
   const response=await fetch(`${API}/auth/v1/token?grant_type=pkce`,{
@@ -313,6 +313,78 @@ async function finishGoogleCallback(){
  }finally{busy(false)}
 }
 async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});setSession(d);S.user=d.user;await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
+function storedRecoveryVerifier(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(RECOVERY_VERIFIER_KEY)||'null');
+  if(!saved?.verifier||!Number.isFinite(saved.createdAt)||Date.now()-saved.createdAt>86400000){localStorage.removeItem(RECOVERY_VERIFIER_KEY);return null}
+  return saved.verifier;
+ }catch{localStorage.removeItem(RECOVERY_VERIFIER_KEY);return null}
+}
+async function requestPasswordRecovery(){
+ const email=String($('loginEmail').value||'').trim().toLowerCase();
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw Error('Informe seu e-mail no campo de login antes de solicitar a recuperação.');
+ if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');
+ if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
+ busy(true);
+ try{
+  const random=new Uint8Array(32);crypto.getRandomValues(random);
+  const verifier=base64Url(random),challenge=await pkceCodeChallenge(verifier);
+  localStorage.setItem(RECOVERY_VERIFIER_KEY,JSON.stringify({verifier,createdAt:Date.now()}));
+  const redirectTo=new URL('./',location.href).href;
+  const path='/auth/v1/recover?redirect_to='+encodeURIComponent(redirectTo);
+  await req(path,{method:'POST',body:{email,code_challenge:challenge,code_challenge_method:'s256'},auth:false});
+  alertMsg('Se este e-mail estiver associado a uma conta, enviaremos um link de recuperação. Verifique também a caixa de spam.');
+ }catch(error){localStorage.removeItem(RECOVERY_VERIFIER_KEY);throw error}
+ finally{busy(false)}
+}
+async function finishPasswordRecovery(){
+ const params=new URLSearchParams(location.search),code=params.get('code');
+ const authError=params.get('error_description')||params.get('error');
+ if(authError){localStorage.removeItem(RECOVERY_VERIFIER_KEY);cleanOAuthCallbackUrl();throw Error('O link de recuperação não pôde ser validado. Solicite um novo link e abra-o no mesmo navegador em que fez o pedido.')}
+ if(!code)return false;
+ const verifier=storedRecoveryVerifier();
+ if(!verifier)return false;
+ busy(true);
+ try{
+  const response=await fetch(`${API}/auth/v1/token?grant_type=pkce`,{
+   method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},
+   body:JSON.stringify({auth_code:code,code_verifier:verifier}),cache:'no-store'
+  });
+  let data=null;try{data=await response.json()}catch{}
+  if(!response.ok)throw responseError(data,response.status);
+  if(!data?.access_token||!data?.refresh_token||!data?.user?.id)throw Error('Resposta de recuperação inválida.');
+  setSession(data);S.user=data.user;
+  localStorage.removeItem(RECOVERY_VERIFIER_KEY);cleanOAuthCallbackUrl();
+  $('authScreen').hidden=false;$('shell').hidden=true;
+  $('loginCard').hidden=true;$('shareCard').hidden=true;$('passwordUpdateCard').hidden=false;
+  alertMsg('Link confirmado. Agora defina sua nova senha.');
+  return true;
+ }catch(error){
+  localStorage.removeItem(RECOVERY_VERIFIER_KEY);cleanOAuthCallbackUrl();
+  throw Error('Não foi possível validar o link de recuperação. Ele pode ter expirado ou já ter sido utilizado. Solicite outro link. Detalhe: '+(error?.message||'falha de validação'));
+ }finally{busy(false)}
+}
+async function saveRecoveredPassword(e){
+ e.preventDefault();
+ const password=$('newPassword').value,confirmation=$('confirmNewPassword').value;
+ if(password.length<8)throw Error('A nova senha deve ter pelo menos 8 caracteres.');
+ if(password!==confirmation)throw Error('As senhas informadas não coincidem.');
+ if(!S.session?.access_token)throw Error('A sessão de recuperação expirou. Solicite um novo link.');
+ busy(true);
+ try{
+  await req('/auth/v1/user',{method:'PUT',body:{password}});
+  const email=S.user?.email||'';
+  try{await req('/auth/v1/logout',{method:'POST'})}catch{}
+  clearSession();
+  $('passwordUpdateForm').reset();$('passwordUpdateCard').hidden=true;$('loginCard').hidden=false;
+  $('loginEmail').value=email;
+  alertMsg('Senha atualizada com sucesso. Entre novamente usando a nova senha.');
+ }finally{busy(false)}
+}
+async function cancelPasswordUpdate(){
+ if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}
+ clearSession();$('passwordUpdateForm').reset();$('passwordUpdateCard').hidden=true;$('loginCard').hidden=false;
+}
 async function resume(){if(!READY)return;S.session=stored();if(!S.session?.access_token)return;try{const r=await req('/auth/v1/user');S.user=r;await showLoggedIn()}catch(e){console.warn('Sessão encerrada',e);clearSession();}}
 async function downloadShared(){const token=decodeURIComponent(location.hash.slice('#share='.length));if(!/^[a-f0-9]{64}$/.test(token))throw Error('Link inválido.');const email=String($('sharedEmail')?.value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe o e-mail autorizado para este compartilhamento.');busy(true);
  try{if(!READY)throw Error('Configuração Supabase indisponível.');
@@ -327,7 +399,7 @@ function closeSidebar(){const sidebar=$('sidebar');sidebar?.classList.remove('op
 function toggleSidebar(){const open=!$('sidebar')?.classList.contains('open');if(open){$('sidebar')?.classList.add('open');document.body.classList.add('nav-open');if($('navScrim'))$('navScrim').hidden=false}else closeSidebar()}
 function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase carregada. Entre com uma conta previamente habilitada e vinculada a uma organização.':'Configuração do Supabase incompleta: confira config.js, SQL e a função de compartilhamento.');
  const share=location.hash.startsWith('#share=');$('loginCard').hidden=share;$('shareCard').hidden=!share;
- $('loginForm').addEventListener('submit',safe(login));$('googleLoginButton').addEventListener('click',safe(loginGoogle));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
+ $('loginForm').addEventListener('submit',safe(login));$('googleLoginButton').addEventListener('click',safe(loginGoogle));$('forgotPasswordButton').addEventListener('click',safe(requestPasswordRecovery));$('passwordUpdateForm').addEventListener('submit',safe(saveRecoveredPassword));$('cancelPasswordUpdate').addEventListener('click',safe(cancelPasswordUpdate));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
  $('downloadShared').addEventListener('click',safe(downloadShared));$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);$('sharedEmail').value='';$('shareCard').hidden=true;$('loginCard').hidden=false});
  $('mobileNav').addEventListener('click',toggleSidebar);$('navScrim')?.addEventListener('click',closeSidebar);
  $('workspaceSelect').addEventListener('change',safe(async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;S.folder=null;S.cleanReport=null;await loadScope();await refreshView();await renderMiniAudit()}));
@@ -338,7 +410,7 @@ function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase car
  $('search').addEventListener('input',()=>{if(['overview','files','trash'].includes(S.view))refreshView()});$('refresh').addEventListener('click',safe(reload));
  $('closeDialog').addEventListener('click',()=>$('dialog').close());$('dialog').addEventListener('click',e=>{if(e.target===$('dialog'))$('dialog').close()});
  $('termsButton').addEventListener('click',()=>legal('terms'));$('privacyButton').addEventListener('click',()=>legal('privacy'));$('privacyNav').addEventListener('click',()=>legal('privacy'));
- if(!share){const returned=new URLSearchParams(location.search);if(returned.has('code')||returned.has('error')||returned.has('error_description'))safe(finishGoogleCallback)();else resume()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ if(!share){const returned=new URLSearchParams(location.search);const callback=returned.has('code')||returned.has('error')||returned.has('error_description');if(callback&&storedRecoveryVerifier())safe(finishPasswordRecovery)();else if(callback)safe(finishGoogleCallback)();else resume()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 bootstrap();
 window.DC5_TEST={validName,fmtSize};window.DC6_TEST={isTemporaryName,buildCleanFindings,cleanBytesByKind};
