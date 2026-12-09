@@ -1,4 +1,4 @@
-# Política de Privacidade — Dataservice Condutor Enterprise 6.0.2
+# Política de Privacidade — Dataservice Condutor Enterprise 6.0.4
 
 **Versão preliminar:** 1.0 · **Data:** 08/12/2026  
 **Contato de privacidade e suporte:** onsite.limavirtual@gmail.com
@@ -19,7 +19,8 @@ A aplicação pode tratar:
 - eventos operacionais de auditoria;
 - metadados de compartilhamento: hash do token, arquivo, criador, prazo, limite, uso e revogação;
 - e-mail autorizado do destinatário, armazenado de forma normalizada junto ao compartilhamento para comparação no momento do download;
-- dados técnicos necessários à autenticação, hospedagem e funcionamento da infraestrutura, conforme logs dos provedores.
+- dados técnicos necessários à autenticação, hospedagem e funcionamento da infraestrutura, conforme logs dos provedores;
+- solicitações de recuperação de senha e dados técnicos do fluxo PKCE, tratados pelo Supabase Auth; o verificador temporário fica armazenado localmente no navegador e não é gravado nas tabelas de negócio Dataservice.
 
 Não inserir dados pessoais além do necessário à finalidade definida pelo controlador.
 
@@ -27,6 +28,7 @@ Não inserir dados pessoais além do necessário à finalidade definida pelo con
 
 Os dados são utilizados para:
 - autenticar usuários e manter sessões;
+- permitir a recuperação de acesso por e-mail e a atualização autenticada da senha;
 - autorizar acesso por organização e papel;
 - armazenar, organizar, consultar e baixar documentos;
 - controlar cotas e integridade de uploads;
@@ -65,6 +67,7 @@ Prazos de retenção devem ser definidos pelo cliente controlador conforme final
 
 Controles atualmente implementados incluem:
 - autenticação Supabase e fluxo Google PKCE;
+- recuperação de senha por e-mail via Supabase Auth com PKCE S256, sem expor chaves administrativas;
 - políticas RLS nas tabelas Dataservice;
 - bucket privado e autorização por organização/papel;
 - validação server-side da criação de organizações;
