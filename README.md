@@ -8,7 +8,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Seis tabelas dc5_* com RLS e schema interno dc5_private.
 - Bucket privado dedicado dataservice-condutor-enterprise.
 - Edge Function dc5-share v2 ativa; CORS restrito ao domínio GitHub Pages.
-- Compartilhamentos 6.0.4: e-mail autorizado obrigatório, armazenado normalizado e comparado no servidor antes do download; sem OTP e sem envio de e-mail.
+- Compartilhamentos 6.0.2: e-mail autorizado obrigatório, armazenado normalizado e comparado no servidor antes do download; sem OTP e sem envio de e-mail.
 - RPC antiga de consumo sem e-mail removida; RPC nova restrita a service_role. Os dois links legados ainda utilizáveis foram revogados.
 - Login Google com PKCE implementado, além de e-mail/senha.
 - Recuperação de senha por e-mail com PKCE S256, troca de código no retorno e atualização autenticada da senha; não utiliza service_role nem altera configurações globais de Auth.
