@@ -1,6 +1,6 @@
-# Dataservice Condutor Enterprise 6.0.3 — Manual do Usuário
+# Dataservice Condutor Enterprise 6.0.4 — Manual do Usuário
 
-**Versão documental:** 6.0.3 · **Atualização:** 08/12/2026  
+**Versão documental:** 6.0.4 · **Atualização:** 08/12/2026  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Suporte:** onsite.limavirtual@gmail.com
 
@@ -17,6 +17,16 @@ A versão 6.0 não é um GED/ECM completo. Não possui OCR, workflow de aprovaç
 3. O login Google utiliza Authorization Code com PKCE. O navegador não recebe o segredo do cliente Google.
 4. Não há cadastro público aberto nesta edição. A conta precisa existir no Supabase Auth.
 5. Em dispositivos compartilhados, use **Sair** ao terminar.
+
+### Recuperar senha
+1. Na tela de login, informe seu e-mail no campo **E-mail corporativo**.
+2. Clique em **Esqueci minha senha**.
+3. Se a conta estiver cadastrada e puder usar senha, o Supabase enviará um link de recuperação. Verifique a caixa de entrada e o spam.
+4. Abra o link no mesmo navegador e dispositivo em que solicitou a recuperação. O fluxo utiliza PKCE e o código de recuperação é de uso único.
+5. Defina uma nova senha com pelo menos 8 caracteres, confirme-a e clique em **Salvar nova senha**.
+6. Após a confirmação, volte ao login e entre com a nova senha.
+
+Por segurança, a mensagem de solicitação não informa se o e-mail existe. Se o link expirar, já tiver sido usado ou for aberto em outro navegador/dispositivo, solicite outro link. A entrega depende do serviço de e-mail/SMTP configurado no Supabase.
 
 **Primeiro proprietário:** o e-mail administrativo autorizado para iniciar o ambiente é onsite.limavirtual@gmail.com. O login, por si só, não concede acesso a organizações ou arquivos.
 
