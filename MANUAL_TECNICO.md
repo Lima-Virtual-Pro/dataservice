@@ -1,4 +1,4 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.0.3
+# Manual Técnico — Dataservice Condutor Enterprise 6.0.4
 
 **Atualização:** 08/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
@@ -185,7 +185,7 @@ Não reaplicar scripts antigos em produção. Consultar o histórico de migraç�
 Este manual descreve a arquitetura e o estado conhecido em 08/12/2026. Atualizar após cada migração ou mudança de infraestrutura.
 
 
-## 12. Proteção contra exclusão acidental — patch 6.0.3
+## 12. Proteção contra exclusão acidental — patch 6.0.4
 
 - A primeira confirmação é o clique explícito no botão de exclusão.
 - A segunda confirmação exibe nome e localização; em pastas, inclui a contagem de arquivos (inclusive na Lixeira) e subpastas.
@@ -197,3 +197,25 @@ Este manual descreve a arquitetura e o estado conhecido em 08/12/2026. Atualizar
 - O estado local `S.deleting` impede execuções simultâneas por duplo clique na mesma sessão.
 
 A validação de navegador E2E permanece pendente; não declarar a experiência visual como homologada até testar arquivo, pasta vazia, pasta não vazia e cancelamento nas etapas 2 e 3.
+
+
+## 14. Recuperação de senha por e-mail — patch 6.0.4
+
+### Fluxo
+1. A interface gera um verificador aleatório e seu desafio SHA-256 (PKCE S256).
+2. O verificador fica em `localStorage` sob a chave `dc5_password_recovery_pkce`, acompanhado do instante de criação e com validade local máxima de 24 horas. Nenhum e-mail ou senha é gravado nessa chave.
+3. A solicitação é enviada a `POST /auth/v1/recover?redirect_to=<URL do Dataservice>`, com `email`, `code_challenge` e `code_challenge_method: s256`.
+4. O retorno do link fornece um código de autorização. O navegador troca esse código por sessão em `POST /auth/v1/token?grant_type=pkce`, enviando `auth_code` e o verificador original.
+5. Com a sessão de recuperação, a interface atualiza a senha via `PUT /auth/v1/user` e encerra a sessão, retornando ao login.
+
+### Controles e limites
+- A solicitação não revela se o e-mail existe; o Supabase não envia mensagem para endereços sem conta elegível.
+- O verificador é removido após troca bem-sucedida, falha de troca ou cancelamento; iniciar login Google também limpa um estado de recuperação pendente para evitar confusão entre fluxos.
+- O front-end exige senha com pelo menos 8 caracteres e confirmação idêntica. A política efetiva do projeto Auth continua sendo aplicada pelo servidor.
+- Usa somente a chave publicável e endpoints oficiais Auth; não expõe `service_role`, não cria RPC e não altera configurações globais de Auth.
+- Requer redirect URL permitido para `https://lima-virtual-pro.github.io/dataservice/`, template de recuperação compatível com o fluxo PKCE e serviço SMTP operacional.
+- A troca PKCE precisa ocorrer no mesmo navegador/dispositivo que iniciou a solicitação. Um link aberto em outro navegador não possui o verificador e deve ser solicitado novamente.
+- O projeto é compartilhado com outros aplicativos; nenhuma URL global de Auth, SMTP ou template foi modificada nesta atualização.
+
+### Verificação
+A sintaxe do JavaScript e os identificadores dos formulários foram verificados. O envio de e-mail, a troca do código de recuperação, a atualização real da senha e o login posterior ainda precisam de E2E com uma conta de teste. Não foram feitas alterações no banco ou em usuários.
