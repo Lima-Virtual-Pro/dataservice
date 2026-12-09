@@ -96,7 +96,7 @@ O teste utilizou uma organização e contas Auth já existentes em transação r
 
 **Pendente:** teste E2E da interface publicada com duas contas reais, incluindo edição, bloqueio, remoção e confirmação de que a segunda conta visualiza apenas a organização em que foi associada.
 
-## 4.2 Compartilhamento condicionado a e-mail — patch 6.0.4
+## 4.2 Compartilhamento condicionado a e-mail — patch 6.0.2
 
 ### Implementação aplicada
 - A criação do link exige e-mail do destinatário e persiste o endereço normalizado em `dc5_shares.recipient_email`.
@@ -174,7 +174,7 @@ Os avisos são de configuração Auth do projeto compartilhado. Não foram alter
 A infraestrutura Supabase, a autorização de criação e a gestão de membros por e-mail passaram nos testes SQL transacionais. O usuário também reportou a recuperação da lixeira, o download por link e o teste do limite/quantidade de downloads. O login Google foi reportado como funcional. A criação pela sessão real, o upload e os testes E2E da nova tela de equipe ainda precisam ser confirmados. O produto permanece em **homologação parcial**, não em produção comercial plenamente validada.
 
 
-## 4.3 Proteção contra exclusão acidental — patch 6.0.4
+## 4.3 Proteção contra exclusão acidental — patch 6.0.3
 
 ### Implementação
 - Arquivos: botão de exclusão indica etapa 1/3; etapa 2 mostra nome, localização e tamanho; etapa 3 exige digitar exatamente `EXCLUIR`. A operação continua sendo envio à Lixeira, com possibilidade de restauração.
