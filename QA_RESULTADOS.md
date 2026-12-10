@@ -1,6 +1,6 @@
-# QA — Dataservice Condutor Enterprise 6.0.4 — Lima Redator
+# QA — Dataservice Condutor Enterprise 6.1.0 — Lima Redator
 
-**Atualização:** 08/12/2026  
+**Atualização:** 09/12/2026  
 **Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
 
 ## 1. Ambiente confirmado
@@ -18,7 +18,11 @@
 | Bucket dedicado | dataservice-condutor-enterprise, privado |
 | Limite de objeto | 50 MiB |
 | Edge Function dc5-share | Ativa, verify_jwt=false com validação interna para operações administrativas |
+| Edge Function dc5-invite | Ativa v2, verify_jwt=false com validação interna de JWT, papel e organização |
 | CORS | Limitado a https://lima-virtual-pro.github.io |
+| Migrações 6.1 | Convites, privacidade de membros e aceitação idempotente aplicadas |
+| Colunas de convite em dc5_members | invitation_pending, invite_sent_at, invite_accepted_at e invited_by verificadas |
+| RLS dc5_member_read | Própria linha para membro comum; equipe completa apenas owner/admin |
 | Contagem após os testes iniciais | Zero; transações revertidas naquele momento |
 
 ## 2. Autenticação e autorização
@@ -217,3 +221,35 @@ Nenhum arquivo ou pasta real foi excluído durante esta atualização. Não foi 
 | Teste de link expirado/reutilizado e link aberto em outro dispositivo | **PENDENTE** |
 
 A funcionalidade está implementada no front-end, mas não deve ser considerada homologada até que o SMTP/template e o fluxo real de e-mail sejam testados com conta de teste.
+
+## 4.5 Convites de equipe e primeiro acesso — patch 6.1.0
+
+### Implementação aplicada
+- Edge Function `dc5-invite` implantada e ativa na versão 2; `verify_jwt=false` com validação manual do bearer JWT via Auth `/user`, CORS restrito ao domínio GitHub Pages.
+- A função verifica papel ativo e organização; owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
+- Auth Admin é chamado exclusivamente no servidor; a chave administrativa não é enviada ao front-end.
+- Convite cria associação inativa com `invitation_pending=true`; o convidado não acessa arquivos antes da confirmação do e-mail e da aceitação.
+- Primeiro acesso valida a sessão recebida no fragmento, exige senha com mínimo de 8 caracteres e chama `dc5_accept_workspace_invitation(uuid)`.
+- RPC de aceitação exige usuário autenticado e e-mail confirmado, ativa somente a própria associação e é idempotente.
+- A política `dc5_member_read` foi endurecida: membro comum só lê a própria linha; owner/admin consultam a equipe.
+- Interface separa **Convidar novo usuário** de **Associar conta existente**, exibe convite pendente e apresenta regras dos papéis.
+- Cancelar convite remove somente a associação do Dataservice; não exclui a conta global Auth.
+
+### Verificações realizadas
+| Verificação | Resultado |
+|---|---|
+| Migração 6.1 e quatro colunas de convite em dc5_members | **APLICADA E VERIFICADA** |
+| Política RLS dc5_member_read (self ou owner/admin) | **APLICADA E VERIFICADA** |
+| RPC pública de aceitação: authenticated EXECUTE / anon sem EXECUTE | **VERIFICADO** |
+| Helper privado de aceitação e search_path vazio | **VERIFICADO NO BANCO** |
+| Aceitação idempotente após retry | **IMPLEMENTADA; E2E PENDENTE** |
+| Edge Function dc5-invite ativa v2 | **VERIFICADO** |
+| Segredo administrativo ausente do front-end | **VERIFICADO NO CÓDIGO** |
+| Sintaxe JavaScript no parser V8 | **PASSOU** |
+| Convite real, recebimento e clique no e-mail | **PENDENTE — nenhum convite real enviado no QA** |
+| Callback do convite, criação de senha e ativação da associação | **PENDENTE DE E2E** |
+| E2E com duas contas reais e papéis owner/admin/editor/viewer | **PENDENTE** |
+| SMTP, template de convite e redirect allowlist | **PENDENTE; nenhuma configuração global foi alterada** |
+
+Não foi criado usuário Auth de teste nem enviado e-mail nesta atualização. A implantação de código e banco não equivale à homologação completa do fluxo de e-mail.
+
