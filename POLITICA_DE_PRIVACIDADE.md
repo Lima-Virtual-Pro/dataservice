@@ -1,6 +1,6 @@
-# Política de Privacidade — Dataservice Condutor Enterprise 6.0.4
+# Política de Privacidade — Dataservice Condutor Enterprise 6.1.0
 
-**Versão preliminar:** 1.0 · **Data:** 08/12/2026  
+**Versão preliminar:** 1.1 · **Data:** 09/12/2026  
 **Contato de privacidade e suporte:** onsite.limavirtual@gmail.com
 
 > **Aviso de publicação:** esta política descreve a arquitetura atualmente conhecida. Antes da oferta comercial, identificar formalmente controlador, operador, suboperadores, razão social/CNPJ, endereço, encarregado quando aplicável, prazos de retenção e mecanismo de transferência internacional. Revisar juridicamente e alinhar ao contrato e ao tratamento real.
@@ -20,7 +20,8 @@ A aplicação pode tratar:
 - metadados de compartilhamento: hash do token, arquivo, criador, prazo, limite, uso e revogação;
 - e-mail autorizado do destinatário, armazenado de forma normalizada junto ao compartilhamento para comparação no momento do download;
 - dados técnicos necessários à autenticação, hospedagem e funcionamento da infraestrutura, conforme logs dos provedores;
-- solicitações de recuperação de senha e dados técnicos do fluxo PKCE, tratados pelo Supabase Auth; o verificador temporário fica armazenado localmente no navegador e não é gravado nas tabelas de negócio Dataservice.
+- solicitações de recuperação de senha e dados técnicos do fluxo PKCE, tratados pelo Supabase Auth; o verificador temporário fica armazenado localmente no navegador e não é gravado nas tabelas de negócio Dataservice;
+- dados de convite de equipe: e-mail associado à conta Auth convidada, identificador da organização, papel atribuído, identificador do administrador que convidou, status pendente/aceito e datas de envio e aceitação. Esses metadados ficam vinculados à associação Dataservice em dc5_members; a mensagem de convite é enviada pelo serviço de e-mail configurado no Supabase Auth.
 
 Não inserir dados pessoais além do necessário à finalidade definida pelo controlador.
 
@@ -28,6 +29,7 @@ Não inserir dados pessoais além do necessário à finalidade definida pelo con
 
 Os dados são utilizados para:
 - autenticar usuários e manter sessões;
+- convidar usuários autorizados, confirmar a titularidade do e-mail e ativar a associação após o primeiro acesso;
 - permitir a recuperação de acesso por e-mail e a atualização autenticada da senha;
 - autorizar acesso por organização e papel;
 - armazenar, organizar, consultar e baixar documentos;
@@ -59,15 +61,22 @@ Dados podem ser processados por provedores necessários à hospedagem, autentica
 
 O e-mail associado é visível na gestão dos compartilhamentos para perfis com permissão. O cliente deve revisar os links, não publicá-los em canais abertos e revogá-los quando necessário. Revogação não remove cópias já baixadas.
 
+Para gestão de equipe, owner/admin podem convidar um novo endereço por e-mail ou associar uma conta Auth já existente. O convite registra organização, papel, administrador responsável e estado de aceitação. A associação permanece inativa até a pessoa confirmar o e-mail e concluir a criação da senha. Membros comuns só podem consultar a própria associação; owner/admin podem consultar os dados da equipe. Cancelar convite ou remover membro exclui somente o vínculo Dataservice, não a conta global do Supabase Auth nem vínculos de outros aplicativos.
+
 ## 7. Retenção e eliminação
 
 Prazos de retenção devem ser definidos pelo cliente controlador conforme finalidade, contrato, obrigações legais e políticas internas. A interface atual permite mover itens para a lixeira e restaurá-los, mas não oferece exclusão definitiva ou esvaziamento da lixeira. Itens na lixeira continuam ocupando cota. Procedimentos de exportação, eliminação e tratamento de backups precisam ser formalizados antes da produção.
+
+Metadados de convite permanecem enquanto a associação estiver registrada. Ao cancelar convite ou remover membro, a associação e seus metadados operacionais são removidos; a trilha de auditoria mantém o evento conforme a política de retenção. A conta criada no Supabase Auth não é excluída automaticamente, pois pode ser utilizada por outros aplicativos Lima Virtual.
 
 ## 8. Segurança
 
 Controles atualmente implementados incluem:
 - autenticação Supabase e fluxo Google PKCE;
 - recuperação de senha por e-mail via Supabase Auth com PKCE S256, sem expor chaves administrativas;
+- convites via Edge Function dc5-invite, com Auth Admin somente no servidor, validação de JWT/papel/organização e segredo administrativo fora do navegador;
+- associação de convite inicialmente inativa, ativada por RPC somente após autenticação e confirmação do e-mail;
+- RLS da equipe restrita à própria associação para membros comuns e à equipe completa para owner/admin;
 - políticas RLS nas tabelas Dataservice;
 - bucket privado e autorização por organização/papel;
 - validação server-side da criação de organizações;
