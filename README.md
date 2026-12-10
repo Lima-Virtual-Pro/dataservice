@@ -18,7 +18,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Convites 6.1: Edge Function `dc5-invite` v4 cria contas novas por e-mail no Auth, registra associação pendente e não libera acesso até a confirmação do e-mail e a definição da senha pelo próprio usuário.
 - Contas já existentes continuam usando **Associar conta existente**; convites não alteram senha nem expõem chaves administrativas ao navegador.
 - Privacidade da equipe 6.1: membros comuns só leem a própria associação; owner/admin consultam a equipe. A RPC `dc5_accept_workspace_invitation(uuid)` ativa somente o convite pendente da conta autenticada e confirmada.
-- Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy` e `20261210024835_dataservice_6_1_invitation_acceptance_idempotency` e `20261210025314_dataservice_6_1_invited_by_index`.
+- Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy`, `20261210024835_dataservice_6_1_invitation_acceptance_idempotency` e `20261210025314_dataservice_6_1_invited_by_index`.
 - Patch SQL `sql/05_MEMBER_MANAGEMENT_BY_EMAIL.sql` aplicado; sem alteração de Auth global.
 - Patch SQL `sql/06_SHARE_EMAIL_GATE.sql` aplicado; revogação de links legados, RPC antiga removida e RPC de consumo vinculada ao e-mail.
 - Testes SQL transacionais da criação e da gestão de membros aprovados; cada transação de QA foi revertida.
