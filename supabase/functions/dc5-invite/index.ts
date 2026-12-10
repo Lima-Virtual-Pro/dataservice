@@ -123,13 +123,7 @@ Deno.serve(async (req: Request) => {
     try {
       invited = await adminApi("/auth/v1/invite?redirect_to=" + encodeURIComponent(redirect.toString()), {
         method: "POST",
-        body: JSON.stringify({
-          email,
-          data: {
-            dataservice_workspace_invitation: true,
-            dataservice_workspace_id: workspaceId
-          }
-        })
+        body: JSON.stringify({ email })
       });
     } catch (error) {
       const status = Number((error as any)?.status || 0);
