@@ -129,7 +129,7 @@ Deno.serve(async (req: Request) => {
       const status = Number((error as any)?.status || 0);
       const message = String((error as Error)?.message || "");
       if (status === 422 || /already registered|already exists|user exists|already been registered/i.test(message))
-        return reply(409, { error: "Esta conta já existe no Supabase. Use “Associar conta existente” em vez de enviar um novo convite." }, origin);
+        return reply(409, { error: "Esta conta já existe no Supabase. Se o e-mail estiver confirmado, use “Associar conta existente”; se ainda não estiver confirmado, peça ao administrador para regularizar o primeiro acesso." }, origin);
       if (status === 429) return reply(429, { error: "Limite temporário de convites atingido. Aguarde antes de tentar novamente." }, origin);
       console.error("Auth invite failed", status || "unknown");
       return reply(502, { error: "O Supabase não conseguiu enviar o convite. Verifique o template de convite e o serviço de e-mail." }, origin);
