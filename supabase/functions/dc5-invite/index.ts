@@ -118,12 +118,11 @@ Deno.serve(async (req: Request) => {
       return reply(403, { error: "Administradores podem convidar apenas editores e visualizadores." }, origin);
 
     const redirect = new URL(siteUrl);
-    redirect.searchParams.set("invite_workspace", workspaceId);
     let invited: any;
     try {
       invited = await adminApi("/auth/v1/invite?redirect_to=" + encodeURIComponent(redirect.toString()), {
         method: "POST",
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, data: { dataservice_workspace_id: workspaceId } })
       });
     } catch (error) {
       const status = Number((error as any)?.status || 0);
