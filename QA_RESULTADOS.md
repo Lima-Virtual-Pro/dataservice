@@ -252,7 +252,7 @@ A funcionalidade está implementada no front-end, mas não deve ser considerada 
 | RPC pública de aceitação: authenticated EXECUTE / anon sem EXECUTE | **VERIFICADO** |
 | Helper privado de aceitação e search_path vazio | **VERIFICADO NO BANCO** |
 | Aceitação idempotente após retry | **IMPLEMENTADA; E2E PENDENTE** |
-| Edge Function dc5-invite ativa v2 | **VERIFICADO** |
+| Edge Function dc5-invite ativa v4 | **VERIFICADO** |
 | Segredo administrativo ausente do front-end | **VERIFICADO NO CÓDIGO** |
 | Sintaxe JavaScript no parser V8 | **PASSOU** |
 | Convite real, recebimento e clique no e-mail | **PENDENTE — nenhum convite real enviado no QA** |
