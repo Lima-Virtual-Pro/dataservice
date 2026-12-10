@@ -64,7 +64,7 @@ A gestão da equipe é exclusiva dos perfis **owner** e **admin**. Abra **Equipe
 4. A pessoa abre o link, confirma o e-mail e define a própria senha.
 5. Após a aceitação, o status muda para **Ativo** e o acesso à organização é liberado.
 
-O convite é destinado a um e-mail que ainda não possui conta Auth. Se o endereço já estiver cadastrado, use **Associar conta existente**. A validade do link segue a configuração do Supabase Auth. Se não receber o e-mail ou o link expirar, peça ao administrador para verificar o serviço de e-mail e regularizar o convite; não tente criar uma segunda conta.
+O convite é destinado a um e-mail que ainda não possui conta Auth. Se o endereço já estiver cadastrado e confirmado, use **Associar conta existente**; se a conta existir mas ainda não tiver e-mail confirmado, peça ao administrador para regularizar o primeiro acesso. A validade do link segue a configuração do Supabase Auth. Se não receber o e-mail ou o link expirar, peça ao administrador para verificar o serviço de e-mail e regularizar o convite; não tente criar uma segunda conta.
 
 ### Associar conta existente
 1. A pessoa deve possuir uma conta ativa no Supabase Auth e ter confirmado o e-mail, usando Google ou e-mail/senha.
