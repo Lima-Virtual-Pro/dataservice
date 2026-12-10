@@ -30,7 +30,7 @@ A solução é uma aplicação web estática/PWA com backend gerenciado pelo Sup
 | Bucket | dataservice-condutor-enterprise — privado |
 | Limite por arquivo | 50 MiB |
 | Cota inicial por organização | 1 GiB |
-| Edge Functions | dc5-share v2 e dc5-invite v2 — ativas; dc5-invite valida JWT internamente, papel e organização antes de convidar |
+| Edge Functions | dc5-share v2 e dc5-invite v3 — ativas; dc5-invite valida JWT internamente, papel e organização antes de convidar |
 
 O projeto Supabase é compartilhado com outros aplicativos Lima Virtual. Migrações, tabelas e bucket Dataservice usam nomes dedicados. Não alterar configurações globais de Auth, buckets, funções ou políticas de outras aplicações sem análise e autorização específicas.
 
