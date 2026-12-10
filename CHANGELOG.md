@@ -2,7 +2,7 @@
 
 ### Convites de equipe e primeiro acesso
 - Adicionada a ação **Convidar novo usuário** para owner/admin, separada de **Associar conta existente**.
-- A Edge Function `dc5-invite` v3 usa Auth Admin somente no servidor, valida a sessão, o papel e a organização, e aplica as restrições: owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
+- A Edge Function `dc5-invite` v4 usa Auth Admin somente no servidor, valida a sessão, o papel e a organização, e aplica as restrições: owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
 - O convite cria uma associação `dc5_members` `active=false` e `invitation_pending=true`; o convidado não acessa os arquivos antes de confirmar o e-mail e concluir a criação da senha.
 - O link de convite retorna à aplicação; a tela de primeiro acesso valida a sessão, solicita uma senha pessoal com pelo menos 8 caracteres e chama a RPC de aceitação.
 - A RPC `dc5_accept_workspace_invitation(uuid)` só ativa a associação do próprio usuário autenticado com e-mail confirmado e é idempotente para retomadas após falhas de rede.
@@ -14,8 +14,8 @@
 - A lista administrativa continua usando a RPC restrita a owner/admin; editores e visualizadores não recebem e-mails ou IDs de outros membros.
 - A interface distingue **Ativo**, **Bloqueado** e **Convite pendente**, e apresenta a matriz de permissões dos quatro perfis.
 - Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy` e `20261210024835_dataservice_6_1_invitation_acceptance_idempotency` e `20261210025314_dataservice_6_1_invited_by_index`.
-- A Edge Function `dc5-invite` está ativa (v3, `verify_jwt=false` com validação interna de JWT, CORS limitado ao domínio GitHub Pages). A chave administrativa permanece somente no servidor.
-- Nenhuma configuração global de Auth, SMTP, templates ou redirect allowlist foi alterada; nenhum convite real foi enviado durante esta atualização.
+- A Edge Function `dc5-invite` está ativa (v4, `verify_jwt=false` com validação interna de JWT, CORS limitado ao domínio GitHub Pages). A chave administrativa permanece somente no servidor.
+- O redirect usa o caminho base já utilizado pelo Dataservice; nenhuma configuração global de Auth, SMTP, templates ou redirect allowlist foi alterada. Nenhum convite real foi enviado durante esta atualização.
 
 ### QA desta atualização
 - Migrações, colunas, índice da FK, política RLS e privilégios da RPC verificados no banco.
