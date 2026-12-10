@@ -15,7 +15,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Allowlist privada do primeiro proprietário configurada para onsite.limavirtual@gmail.com.
 - RPC de criação de organização com wrapper SECURITY INVOKER e helper privado SECURITY DEFINER.
 - Gestão de membros por e-mail: RPCs SECURITY INVOKER com helpers privados, consulta de e-mails restrita a owner/admin e associação apenas de contas Auth confirmadas.
-- Convites 6.1: Edge Function `dc5-invite` v3 cria contas novas por e-mail no Auth, registra associação pendente e não libera acesso até a confirmação do e-mail e a definição da senha pelo próprio usuário.
+- Convites 6.1: Edge Function `dc5-invite` v4 cria contas novas por e-mail no Auth, registra associação pendente e não libera acesso até a confirmação do e-mail e a definição da senha pelo próprio usuário.
 - Contas já existentes continuam usando **Associar conta existente**; convites não alteram senha nem expõem chaves administrativas ao navegador.
 - Privacidade da equipe 6.1: membros comuns só leem a própria associação; owner/admin consultam a equipe. A RPC `dc5_accept_workspace_invitation(uuid)` ativa somente o convite pendente da conta autenticada e confirmada.
 - Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy` e `20261210024835_dataservice_6_1_invitation_acceptance_idempotency` e `20261210025314_dataservice_6_1_invited_by_index`.
@@ -29,7 +29,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Upload de 50 MiB, expiração/revogação, isolamento, criação de organização com JWT real e demais gates continuam pendentes.
 - O produto permanece em homologação parcial, não liberado para documentos reais.
 - Recuperação de senha e primeiro acesso por convite implementados; envio real de e-mail, template de convite/recuperação, allowlist de redirecionamento e ativação E2E ainda precisam de homologação com contas de teste.
-- A função `dc5-invite` v3 foi implantada no Supabase e validará JWT, papel e organização no servidor; não houve envio de convites durante o QA desta versão.
+- A função `dc5-invite` v4 foi implantada no Supabase e validará JWT, papel e organização no servidor; não houve envio de convites durante o QA desta versão.
 
 ## Documentação
 
