@@ -13,7 +13,7 @@
 - A política `dc5_member_read` foi restringida: cada membro comum lê apenas sua própria associação; somente owner/admin podem consultar a equipe.
 - A lista administrativa continua usando a RPC restrita a owner/admin; editores e visualizadores não recebem e-mails ou IDs de outros membros.
 - A interface distingue **Ativo**, **Bloqueado** e **Convite pendente**, e apresenta a matriz de permissões dos quatro perfis.
-- Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy` e `20261210024835_dataservice_6_1_invitation_acceptance_idempotency` e `20261210025314_dataservice_6_1_invited_by_index`.
+- Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy`, `20261210024835_dataservice_6_1_invitation_acceptance_idempotency` e `20261210025314_dataservice_6_1_invited_by_index`.
 - A Edge Function `dc5-invite` está ativa (v4, `verify_jwt=false` com validação interna de JWT, CORS limitado ao domínio GitHub Pages). A chave administrativa permanece somente no servidor.
 - O redirect usa o caminho base já utilizado pelo Dataservice; nenhuma configuração global de Auth, SMTP, templates ou redirect allowlist foi alterada. Nenhum convite real foi enviado durante esta atualização.
 
