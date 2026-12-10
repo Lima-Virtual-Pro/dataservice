@@ -1,6 +1,6 @@
-# Termos de Uso — Dataservice Condutor Enterprise 6.0.4
+# Termos de Uso — Dataservice Condutor Enterprise 6.1.0
 
-**Versão preliminar:** 1.0 · **Data:** 08/12/2026  
+**Versão preliminar:** 1.1 · **Data:** 09/12/2026  
 **Canal de contato:** onsite.limavirtual@gmail.com
 
 > **Aviso de publicação:** este texto é uma minuta operacional. Antes de comercializar, completar a identificação jurídica do fornecedor (razão social, CNPJ, endereço e representante), revisar com advogado, definir foro e anexar a proposta comercial/DPA. Não utilizar como contrato final sem essa validação.
@@ -19,13 +19,15 @@ Ao acessar ou utilizar o serviço, o usuário declara ter autorização da organ
 
 Cada usuário deve utilizar sua própria conta e proteger suas credenciais. A autenticação pode ocorrer por Google ou e-mail/senha, conforme a configuração ativa. A autenticação não concede, por si só, acesso aos documentos. Quando disponível, a recuperação de senha é solicitada por e-mail e exige a utilização do link de uso único no mesmo navegador/dispositivo que iniciou o pedido. O usuário deve manter acesso seguro à sua caixa postal e não compartilhar links de recuperação.
 
-A criação de organização é restrita a contas incluídas na allowlist de bootstrap ou a usuários com papel owner/admin ativo. O criador autorizado recebe papel owner. O proprietário administra os membros e os papéis dentro dos limites do sistema. O cliente é responsável por revisar acessos, remover usuários desligados e informar incidentes.
+Não há cadastro público aberto. Um owner/admin pode convidar um novo e-mail; a pessoa recebe um link, confirma a titularidade do endereço e cria a própria senha. O administrador não define nem conhece a senha do convidado. Contas Auth já existentes devem ser associadas pelo fluxo específico de e-mail confirmado, sem criação de nova conta ou alteração de credenciais. A associação convidada permanece pendente e sem acesso até a confirmação do e-mail e a aceitação no primeiro acesso. A validade do link segue a configuração do Supabase Auth.
+
+A criação de organização é restrita a contas incluídas na allowlist de bootstrap ou a usuários com papel owner/admin ativo. O criador autorizado recebe papel owner. O proprietário administra os membros e os papéis dentro dos limites do sistema. O cliente é responsável por revisar acessos, remover usuários desligados e informar incidentes. Cancelar convite ou remover membro encerra somente o vínculo com aquela organização; não exclui a conta global do Supabase Auth nem afeta outras aplicações Lima Virtual.
 
 ## 4. Licença, preço e limites
 
 A licença, prazo, preço, número de usuários, cota de armazenamento, implantação, suporte e serviços adicionais serão definidos na proposta comercial ou contrato. Não existe SLA, disponibilidade garantida, armazenamento ilimitado ou suporte prioritário implícito.
 
-Limites técnicos atuais da versão 6.0:
+Limites técnicos atuais da versão 6.1:
 - tamanho máximo por arquivo: 50 MiB;
 - cota padrão inicial: 1 GiB por organização, sujeita a ajuste;
 - links de compartilhamento: e-mail autorizado obrigatório, validade de 1 a 168 horas e limite de 1 a 25 downloads;
