@@ -1,6 +1,6 @@
-# Dataservice Condutor Enterprise 6.0.4 — Manual do Usuário
+# Dataservice Condutor Enterprise 6.1.0 — Manual do Usuário
 
-**Versão documental:** 6.0.4 · **Atualização:** 08/12/2026  
+**Versão documental:** 6.1.0 · **Atualização:** 09/12/2026  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Suporte:** onsite.limavirtual@gmail.com
 
@@ -13,10 +13,11 @@ A versão 6.0 não é um GED/ECM completo. Não possui OCR, workflow de aprovaç
 ## 2. Primeiro acesso
 
 1. Abra a aplicação pelo endereço HTTPS acima.
-2. Selecione **Continuar com Google** e escolha a conta autorizada, ou use e-mail e senha se a conta tiver sido cadastrada por um administrador.
-3. O login Google utiliza Authorization Code com PKCE. O navegador não recebe o segredo do cliente Google.
-4. Não há cadastro público aberto nesta edição. A conta precisa existir no Supabase Auth.
-5. Em dispositivos compartilhados, use **Sair** ao terminar.
+2. Se recebeu um convite, abra o link enviado pelo administrador. O Supabase confirma o e-mail e retorna à tela **Primeiro acesso** do Dataservice.
+3. Crie uma senha pessoal com pelo menos 8 caracteres, confirme-a e clique em **Criar senha e ativar acesso**. A associação à organização só é ativada depois da confirmação do e-mail e da aceitação do convite.
+4. Depois da confirmação, entre com e-mail e senha. Se sua conta já usa Google e foi associada pelo administrador, também pode selecionar **Continuar com Google**.
+5. Não existe cadastro público aberto: novas contas entram por convite de owner/admin; contas que já existem são associadas pelo administrador.
+6. Em dispositivos compartilhados, use **Sair** ao terminar.
 
 ### Recuperar senha
 1. Na tela de login, informe seu e-mail no campo **E-mail corporativo**.
@@ -52,17 +53,33 @@ A criação é permitida para o e-mail incluído na allowlist privada de bootstr
 
 As permissões são verificadas no servidor e pelas políticas RLS do banco, não apenas pela visibilidade dos botões.
 
-## 5. Associar membros à organização
+## 5. Convidar ou associar membros à organização
 
+A gestão da equipe é exclusiva dos perfis **owner** e **admin**. Abra **Equipe e permissões**. Há duas operações diferentes:
+
+### Convidar novo usuário
+1. Selecione **Convidar novo usuário**.
+2. Informe o e-mail da pessoa e escolha o papel permitido.
+3. O sistema envia um convite para o e-mail informado e registra o vínculo como **Convite pendente**.
+4. A pessoa abre o link, confirma o e-mail e define a própria senha.
+5. Após a aceitação, o status muda para **Ativo** e o acesso à organização é liberado.
+
+O convite é destinado a um e-mail que ainda não possui conta Auth. Se o endereço já estiver cadastrado, use **Associar conta existente**. A validade do link segue a configuração do Supabase Auth. Se não receber o e-mail ou o link expirar, peça ao administrador para verificar o serviço de e-mail e regularizar o convite; não tente criar uma segunda conta.
+
+### Associar conta existente
 1. A pessoa deve possuir uma conta ativa no Supabase Auth e ter confirmado o e-mail, usando Google ou e-mail/senha.
-2. Entre no Dataservice com uma conta que tenha papel **owner** ou **admin** na organização.
-3. Abra **Equipe e permissões** e selecione **Adicionar pelo e-mail**.
-4. Informe o e-mail exato utilizado na conta do Dataservice.
-5. Escolha o papel permitido e confirme a associação.
+2. Selecione **Associar conta existente**.
+3. Informe o e-mail exato utilizado na conta do Dataservice.
+4. Escolha o papel permitido e confirme a associação.
 
-A tela apresenta os e-mails da equipe apenas para owner/admin. Administradores podem atribuir **editor** ou **viewer**; somente o proprietário pode atribuir **admin**. O proprietário não pode ser removido ou rebaixado por este fluxo. Também é possível editar o papel, bloquear o acesso ou remover um membro. Remover o membro não exclui sua conta Auth nem documentos da organização.
+A associação de conta existente não envia convite, não cria senha e não altera credenciais. Se a pessoa esqueceu a senha, ela deve usar **Esqueci minha senha** na tela de login.
 
-Esta edição não envia convite automático nem cria contas Auth. Se a conta ainda não existir ou não tiver e-mail confirmado, peça à pessoa que conclua o primeiro acesso e repita a associação.
+### Papéis, bloqueio e remoção
+- Owner pode atribuir **admin**, **editor** ou **viewer**; admin pode atribuir apenas **editor** ou **viewer**.
+- A lista de e-mails da equipe é restrita a owner/admin. Editores e visualizadores consultam somente a própria associação.
+- **Ativo** permite o acesso conforme o papel; **Bloqueado** suspende o acesso sem apagar a conta; **Convite pendente** ainda não libera o acesso.
+- **Cancelar convite** remove somente o vínculo pendente do Dataservice. **Remover** retira o acesso à organização. Nenhuma dessas ações apaga a conta global do Supabase Auth ou afeta outros aplicativos Lima Virtual.
+- O botão **Regras dos perfis** apresenta um resumo das permissões. As políticas RLS no banco continuam sendo a barreira efetiva; não dependem apenas dos botões da interface.
 
 ## 6. Organizar e armazenar arquivos
 
