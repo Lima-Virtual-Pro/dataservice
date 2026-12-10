@@ -30,7 +30,7 @@ A solução é uma aplicação web estática/PWA com backend gerenciado pelo Sup
 | Bucket | dataservice-condutor-enterprise — privado |
 | Limite por arquivo | 50 MiB |
 | Cota inicial por organização | 1 GiB |
-| Edge Functions | dc5-share v2 e dc5-invite v3 — ativas; dc5-invite valida JWT internamente, papel e organização antes de convidar |
+| Edge Functions | dc5-share v2 e dc5-invite v4 — ativas; dc5-invite valida JWT internamente, papel e organização antes de convidar |
 
 O projeto Supabase é compartilhado com outros aplicativos Lima Virtual. Migrações, tabelas e bucket Dataservice usam nomes dedicados. Não alterar configurações globais de Auth, buckets, funções ou políticas de outras aplicações sem análise e autorização específicas.
 
@@ -226,7 +226,7 @@ A sintaxe do JavaScript e os identificadores dos formulários foram verificados.
 ### Fluxo de convite
 1. Owner/admin escolhe **Convidar novo usuário**, informa e-mail e papel. A Edge Function é chamada em \`POST /functions/v1/dc5-invite\` com a sessão JWT atual.
 2. A Edge Function valida a origem, obtém o usuário em \`/auth/v1/user\`, verifica associação ativa e papel em \`dc5_members\`, e aplica a hierarquia: owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
-3. No servidor, a função usa a chave administrativa do Supabase para chamar Auth Admin \`POST /auth/v1/invite?redirect_to=...\`. A chave nunca é enviada ao navegador. O payload do convite não grava metadados customizados desnecessários no perfil Auth.
+3. No servidor, a função usa a chave administrativa do Supabase para chamar Auth Admin \`POST /auth/v1/invite?redirect_to=...\`. A chave nunca é enviada ao navegador. O perfil Auth recebe somente o UUID da organização como dica de roteamento do callback; papel e permissões não são armazenados ali e o metadata não é fonte de autorização.
 4. Após a criação do usuário convidado, a função registra \`dc5_members\` com \`active=false\`, \`invitation_pending=true\`, \`invite_sent_at\` e \`invited_by\`. O trigger de auditoria existente registra a inclusão com o JWT do administrador.
 5. O link Auth retorna ao caminho \`/dataservice/\` com \`invite_workspace\` na query e os tokens da sessão no fragmento. Como \`inviteUserByEmail\` não usa PKCE, o navegador valida o token chamando \`/auth/v1/user\`, verifica o vínculo pendente e remove o fragmento da barra de endereço.
 6. A pessoa define sua própria senha (\`PUT /auth/v1/user\`). Em seguida, a RPC \`dc5_accept_workspace_invitation(uuid)\` valida \`auth.uid()\`, a confirmação do e-mail e o convite pendente correspondente, e ativa apenas essa associação.
