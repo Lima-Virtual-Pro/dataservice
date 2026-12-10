@@ -132,11 +132,19 @@ O teste transacional usou arquivo e compartilhamento fictícios, com rollback; n
 
 ## 5. Security Advisor
 
-Avisos ativos no projeto Supabase compartilhado:
+Avisos ativos no projeto Supabase compartilhado, verificados novamente em 09/12/2026:
 - opções de MFA insuficientes;
-- proteção contra senhas vazadas desativada.
+- proteção contra senhas vazadas desativada;
+- a função pública `swiri_register_public_access(uuid)` aparece como SECURITY DEFINER executável por anon e authenticated; pertence a outro aplicativo e não foi alterada neste escopo;
+- linter INFO de RLS sem policy inclui a tabela privada `dc5_private.dc5_bootstrap_admin_emails` (RLS sem policies é intencional, com acesso restrito no schema privado) e tabelas de outros produtos.
 
-Os avisos são de configuração Auth do projeto compartilhado. Não foram alterados para evitar impacto em outras aplicações. A decisão e a configuração de produção precisam ser tratadas pelo administrador do projeto.
+O Advisor não apontou novo warning de SECURITY DEFINER para as funções públicas dc5_* nem para a RPC de aceitação. Os avisos de MFA/proteção contra senhas vazadas são configurações globais de Auth; não foram alterados para evitar impacto nas demais aplicações.
+
+### Performance Advisor — verificação 6.1
+- O novo FK `dc5_members.invited_by` recebeu índice dedicado `dc5_members_invited_by_idx`.
+- Após o índice, o relatório não listou FK dc5_* sem cobertura; as 12 FKs sem índice restantes pertencem a outros objetos do projeto compartilhado.
+- O Advisor ainda reporta índices dc5_* pouco utilizados, inclusive o novo índice, esperado em ambiente de baixo volume; ele foi mantido para suportar a FK.
+- Nenhuma política ou índice de outros aplicativos foi alterado.
 
 ## 6. Recursos implantados
 
