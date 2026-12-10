@@ -18,7 +18,7 @@
 | Bucket dedicado | dataservice-condutor-enterprise, privado |
 | Limite de objeto | 50 MiB |
 | Edge Function dc5-share | Ativa, verify_jwt=false com validação interna para operações administrativas |
-| Edge Function dc5-invite | Ativa v2, verify_jwt=false com validação interna de JWT, papel e organização |
+| Edge Function dc5-invite | Ativa v3, verify_jwt=false com validação interna de JWT, papel e organização |
 | CORS | Limitado a https://lima-virtual-pro.github.io |
 | Migrações 6.1 | Convites, privacidade de membros e aceitação idempotente aplicadas |
 | Colunas de convite em dc5_members | invitation_pending, invite_sent_at, invite_accepted_at e invited_by verificadas |
@@ -225,7 +225,7 @@ A funcionalidade está implementada no front-end, mas não deve ser considerada 
 ## 4.5 Convites de equipe e primeiro acesso — patch 6.1.0
 
 ### Implementação aplicada
-- Edge Function `dc5-invite` implantada e ativa na versão 2; `verify_jwt=false` com validação manual do bearer JWT via Auth `/user`, CORS restrito ao domínio GitHub Pages.
+- Edge Function `dc5-invite` implantada e ativa na versão 3; `verify_jwt=false` com validação manual do bearer JWT via Auth `/user`, CORS restrito ao domínio GitHub Pages.
 - A função verifica papel ativo e organização; owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
 - Auth Admin é chamado exclusivamente no servidor; a chave administrativa não é enviada ao front-end.
 - Convite cria associação inativa com `invitation_pending=true`; o convidado não acessa arquivos antes da confirmação do e-mail e da aceitação.
@@ -238,7 +238,8 @@ A funcionalidade está implementada no front-end, mas não deve ser considerada 
 ### Verificações realizadas
 | Verificação | Resultado |
 |---|---|
-| Migração 6.1 e quatro colunas de convite em dc5_members | **APLICADA E VERIFICADA** |
+| Migrações 6.1, quatro colunas de convite e índice da FK em dc5_members | **APLICADA E VERIFICADA** |
+| Índice da FK dc5_members.invited_by | **APLICADO E VERIFICADO** |
 | Política RLS dc5_member_read (self ou owner/admin) | **APLICADA E VERIFICADA** |
 | RPC pública de aceitação: authenticated EXECUTE / anon sem EXECUTE | **VERIFICADO** |
 | Helper privado de aceitação e search_path vazio | **VERIFICADO NO BANCO** |
