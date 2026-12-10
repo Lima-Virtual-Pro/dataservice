@@ -21,7 +21,7 @@ A aplicação pode tratar:
 - e-mail autorizado do destinatário, armazenado de forma normalizada junto ao compartilhamento para comparação no momento do download;
 - dados técnicos necessários à autenticação, hospedagem e funcionamento da infraestrutura, conforme logs dos provedores;
 - solicitações de recuperação de senha e dados técnicos do fluxo PKCE, tratados pelo Supabase Auth; o verificador temporário fica armazenado localmente no navegador e não é gravado nas tabelas de negócio Dataservice;
-- dados de convite de equipe: e-mail associado à conta Auth convidada, identificador da organização, papel atribuído, identificador do administrador que convidou, status pendente/aceito e datas de envio e aceitação. Esses metadados ficam vinculados à associação Dataservice em dc5_members; a mensagem de convite é enviada pelo serviço de e-mail configurado no Supabase Auth.
+- dados de convite de equipe: e-mail associado à conta Auth convidada, identificador da organização, papel atribuído, identificador do administrador que convidou, status pendente/aceito e datas de envio e aceitação. Esses metadados ficam vinculados à associação Dataservice em dc5_members. O UUID da organização também é enviado no user_metadata do Auth como dica técnica de roteamento do callback; não contém papel nem permissão e não é utilizado como fonte de autorização. A mensagem de convite é enviada pelo serviço de e-mail configurado no Supabase Auth.
 
 Não inserir dados pessoais além do necessário à finalidade definida pelo controlador.
 
