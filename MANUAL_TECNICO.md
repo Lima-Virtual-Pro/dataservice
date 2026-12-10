@@ -224,26 +224,26 @@ A sintaxe do JavaScript e os identificadores dos formulários foram verificados.
 ## 15. Convites de equipe e primeiro acesso — patch 6.1.0
 
 ### Fluxo de convite
-1. Owner/admin escolhe **Convidar novo usuário**, informa e-mail e papel. A Edge Function é chamada em \`POST /functions/v1/dc5-invite\` com a sessão JWT atual.
-2. A Edge Function valida a origem, obtém o usuário em \`/auth/v1/user\`, verifica associação ativa e papel em \`dc5_members\`, e aplica a hierarquia: owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
-3. No servidor, a função usa a chave administrativa do Supabase para chamar Auth Admin \`POST /auth/v1/invite?redirect_to=...\`. A chave nunca é enviada ao navegador. O perfil Auth recebe somente o UUID da organização como dica de roteamento do callback; papel e permissões não são armazenados ali e o metadata não é fonte de autorização.
-4. Após a criação do usuário convidado, a função registra \`dc5_members\` com \`active=false\`, \`invitation_pending=true\`, \`invite_sent_at\` e \`invited_by\`. O trigger de auditoria existente registra a inclusão com o JWT do administrador.
-5. O link Auth retorna ao caminho \`/dataservice/\` com \`invite_workspace\` na query e os tokens da sessão no fragmento. Como \`inviteUserByEmail\` não usa PKCE, o navegador valida o token chamando \`/auth/v1/user\`, verifica o vínculo pendente e remove o fragmento da barra de endereço.
-6. A pessoa define sua própria senha (\`PUT /auth/v1/user\`). Em seguida, a RPC \`dc5_accept_workspace_invitation(uuid)\` valida \`auth.uid()\`, a confirmação do e-mail e o convite pendente correspondente, e ativa apenas essa associação.
+1. Owner/admin escolhe **Convidar novo usuário**, informa e-mail e papel. A Edge Function é chamada em `POST /functions/v1/dc5-invite` com a sessão JWT atual.
+2. A Edge Function valida a origem, obtém o usuário em `/auth/v1/user`, verifica associação ativa e papel em `dc5_members`, e aplica a hierarquia: owner pode convidar admin/editor/viewer; admin apenas editor/viewer.
+3. No servidor, a função usa a chave administrativa do Supabase para chamar Auth Admin `POST /auth/v1/invite?redirect_to=...`. A chave nunca é enviada ao navegador. O perfil Auth recebe somente o UUID da organização como dica de roteamento do callback; papel e permissões não são armazenados ali e o metadata não é fonte de autorização.
+4. Após a criação do usuário convidado, a função registra `dc5_members` com `active=false`, `invitation_pending=true`, `invite_sent_at` e `invited_by`. O trigger de auditoria existente registra a inclusão com o JWT do administrador.
+5. O link Auth retorna ao caminho base permitido `/dataservice/` e os tokens da sessão no fragmento. O UUID da organização é obtido de um único campo `user_metadata` usado apenas como dica de roteamento; o cliente consulta a própria associação pendente via RLS antes de prosseguir. Como `inviteUserByEmail` não usa PKCE, o navegador valida o token chamando `/auth/v1/user` e remove o fragmento da barra de endereço.
+6. A pessoa define sua própria senha (`PUT /auth/v1/user`). Em seguida, a RPC `dc5_accept_workspace_invitation(uuid)` valida `auth.uid()`, a confirmação do e-mail e o convite pendente correspondente, e ativa apenas essa associação.
 7. A RPC é idempotente: uma retomada após falha de rede não cria erro se o convite já tiver sido aceito pela mesma conta.
 
 ### Segurança e isolamento
-- \`dc5-invite\` é uma função dedicada, \`verify_jwt=false\` para permitir preflight CORS, mas valida manualmente o bearer JWT por \`/auth/v1/user\` antes de qualquer operação administrativa.
-- CORS permite somente \`https://lima-virtual-pro.github.io\`; método POST/OPTIONS e cabeçalhos necessários são explicitados.
-- A chave \`SUPABASE_SECRET_KEYS\`/\`SUPABASE_SERVICE_ROLE_KEY\` é lida somente no ambiente da Edge Function. O navegador usa a chave publicável e o JWT do usuário.
-- A inserção da associação usa o JWT do owner/admin e a política RLS \`dc5_member_add\`, preservando \`auth.uid()\` no trigger de auditoria.
-- A associação pendente permanece inativa; \`dc5_private.member_role\` só retorna papéis ativos. O convidado não pode consultar arquivos antes de aceitar.
-- A política \`dc5_member_read\` foi restringida: cada membro lê apenas a própria linha; owner/admin podem consultar as linhas da equipe. A RPC administrativa de listagem continua restrita a owner/admin.
-- A função pública \`dc5_accept_workspace_invitation(uuid)\` é SECURITY INVOKER; o helper privado é SECURITY DEFINER, \`search_path\` vazio e só executável por authenticated. anon não tem EXECUTE.
+- `dc5-invite` é uma função dedicada, `verify_jwt=false` para permitir preflight CORS, mas valida manualmente o bearer JWT por `/auth/v1/user` antes de qualquer operação administrativa.
+- CORS permite somente `https://lima-virtual-pro.github.io`; método POST/OPTIONS e cabeçalhos necessários são explicitados.
+- A chave `SUPABASE_SECRET_KEYS`/`SUPABASE_SERVICE_ROLE_KEY` é lida somente no ambiente da Edge Function. O navegador usa a chave publicável e o JWT do usuário.
+- A inserção da associação usa o JWT do owner/admin e a política RLS `dc5_member_add`, preservando `auth.uid()` no trigger de auditoria.
+- A associação pendente permanece inativa; `dc5_private.member_role` só retorna papéis ativos. O convidado não pode consultar arquivos antes de aceitar.
+- A política `dc5_member_read` foi restringida: cada membro lê apenas a própria linha; owner/admin podem consultar as linhas da equipe. A RPC administrativa de listagem continua restrita a owner/admin.
+- A função pública `dc5_accept_workspace_invitation(uuid)` é SECURITY INVOKER; o helper privado é SECURITY DEFINER, `search_path` vazio e só executável por authenticated. anon não tem EXECUTE.
 - Cancelar convite/remove membro apaga somente a associação do Dataservice; não exclui o usuário global do Supabase Auth nem afeta os demais aplicativos.
 
 ### Dependências externas e limites
-- O template global de convite do Supabase deve usar um link de confirmação compatível, normalmente \`{{ .ConfirmationURL }}\`. A URL \`https://lima-virtual-pro.github.io/dataservice/\` precisa estar na redirect allowlist.
+- O template global de convite do Supabase deve usar um link de confirmação compatível, normalmente `{{ .ConfirmationURL }}`. A URL `https://lima-virtual-pro.github.io/dataservice/` precisa estar na redirect allowlist.
 - SMTP e o template de convite são configurações compartilhadas do projeto. Não foram alterados nesta atualização; verificar e homologar antes de enviar convites reais.
 - A validade do convite segue o parâmetro de expiração configurado no Supabase Auth; não foi alterado.
 - Se o e-mail já existir como conta Auth, a API orienta usar **Associar conta existente**. Não se tenta sobrescrever senha nem excluir conta.
