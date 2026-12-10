@@ -1,6 +1,6 @@
-# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.0.4
+# Checklist de liberação comercial — Dataservice Condutor Enterprise 6.1.0
 
-**Estado em 08/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
+**Estado em 09/12/2026: NÃO LIBERADO PARA PRODUÇÃO COM DOCUMENTOS REAIS.**  
 A implementação funcional está avançada, mas os itens críticos de homologação e governança ainda exigem evidência.
 
 ## 1. Autenticação e autorização
@@ -19,6 +19,15 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 - [ ] MFA e proteção contra senhas vazadas avaliadas/configuradas sem prejudicar outros apps.
 - [x] Interface de recuperação de senha por e-mail com PKCE S256 implementada.
 - [x] Atualização de senha protegida por sessão de recuperação e retorno ao login.
+- [x] Convite de novo usuário por Edge Function dedicada, com verificação server-side de JWT, papel e organização.
+- [x] Primeiro acesso com confirmação do e-mail, criação de senha pelo convidado e aceitação de associação pendente.
+- [x] Associação de contas já existentes mantida em fluxo separado.
+- [x] RLS da equipe restringida: membro comum lê somente a própria associação; owner/admin consultam a equipe.
+- [x] Cancelamento de convite remove somente o vínculo Dataservice, sem apagar a conta Auth compartilhada.
+- [ ] E2E real de convite: enviar, receber, abrir, confirmar e-mail, criar senha e entrar na organização.
+- [ ] Verificar template de convite, SMTP e redirect allowlist sem alterar configurações globais compartilhadas.
+- [ ] Testar convite de novo e-mail, associação de conta existente, convite já registrado e link expirado.
+- [ ] Validar em navegador real a visibilidade de e-mails e a matriz owner/admin/editor/viewer.
 - [ ] Confirmar redirect URL na allowlist do Supabase sem remover URLs de outros aplicativos.
 - [ ] Verificar SMTP e template de recuperação sem alterar templates compartilhados sem autorização.
 - [ ] E2E real: solicitar link, receber e-mail, abrir no mesmo navegador, trocar senha e autenticar novamente.
