@@ -1,8 +1,8 @@
-# DATASERVICE CONDUTOR — ENTERPRISE 6.0.4
+# DATASERVICE CONDUTOR — ENTERPRISE 6.1.0
 
 Aplicação web para repositório documental privado, multi-organização, equipes, cotas, pastas, compartilhamento temporário, auditoria operacional e análise Smart Clean somente leitura.
 
-## Estado da implantação — 08/12/2026
+## Estado da implantação — 09/12/2026
 
 - Supabase Lima Redator conectado: xacuawtdrdqjoyxmkykg, região ca-central-1 (Canadá).
 - Seis tabelas dc5_* com RLS e schema interno dc5_private.
@@ -15,6 +15,10 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Allowlist privada do primeiro proprietário configurada para onsite.limavirtual@gmail.com.
 - RPC de criação de organização com wrapper SECURITY INVOKER e helper privado SECURITY DEFINER.
 - Gestão de membros por e-mail: RPCs SECURITY INVOKER com helpers privados, consulta de e-mails restrita a owner/admin e associação apenas de contas Auth confirmadas.
+- Convites 6.1: Edge Function `dc5-invite` v2 cria contas novas por e-mail no Auth, registra associação pendente e não libera acesso até a confirmação do e-mail e a definição da senha pelo próprio usuário.
+- Contas já existentes continuam usando **Associar conta existente**; convites não alteram senha nem expõem chaves administrativas ao navegador.
+- Privacidade da equipe 6.1: membros comuns só leem a própria associação; owner/admin consultam a equipe. A RPC `dc5_accept_workspace_invitation(uuid)` ativa somente o convite pendente da conta autenticada e confirmada.
+- Migrações aplicadas: `20261210024729_dataservice_6_1_invites_and_member_privacy` e `20261210024835_dataservice_6_1_invitation_acceptance_idempotency`.
 - Patch SQL `sql/05_MEMBER_MANAGEMENT_BY_EMAIL.sql` aplicado; sem alteração de Auth global.
 - Patch SQL `sql/06_SHARE_EMAIL_GATE.sql` aplicado; revogação de links legados, RPC antiga removida e RPC de consumo vinculada ao e-mail.
 - Testes SQL transacionais da criação e da gestão de membros aprovados; cada transação de QA foi revertida.
@@ -24,7 +28,8 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - O usuário confirmou teste de recuperação da lixeira, download por link e controle de quantidade/limite de downloads.
 - Upload de 50 MiB, expiração/revogação, isolamento, criação de organização com JWT real e demais gates continuam pendentes.
 - O produto permanece em homologação parcial, não liberado para documentos reais.
-- Recuperação de senha implementada no front-end; entrega do e-mail e retorno do link dependem do SMTP, do template de recuperação e da allowlist de redirecionamento do Supabase, ainda pendentes de E2E.
+- Recuperação de senha e primeiro acesso por convite implementados; envio real de e-mail, template de convite/recuperação, allowlist de redirecionamento e ativação E2E ainda precisam de homologação com contas de teste.
+- A função `dc5-invite` foi implantada no Supabase e validará JWT, papel e organização no servidor; não houve envio de convites durante o QA desta versão.
 
 ## Documentação
 
@@ -43,6 +48,8 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - [Smart Clean — Segurança e Limites](SMART_CLEAN_SEGURANCA.md)
 
 ## Recursos e limites
+
+- Gestão de equipe: convite de novo usuário com primeiro acesso e senha criada pelo convidado; associação separada de conta existente; status ativo, bloqueado e convite pendente.
 
 - Organizações e papéis owner/admin/editor/viewer.
 - Upload até 50 MiB por arquivo; cota inicial padrão de 1 GiB por organização.
