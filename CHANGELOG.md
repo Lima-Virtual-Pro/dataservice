@@ -1,3 +1,10 @@
+## 6.2.4 — 27/12/2026
+
+### Linguagem simples nas telas
+- Removido o aviso técnico da tela de login; a orientação passa a ser apenas entrar com conta habilitada ou aceitar convite.
+- Mensagens de erro e telas internas sem nomes de infraestrutura (Supabase, config.js, RLS), substituídos por texto simples para o usuário. Termos e Privacidade mantêm a identificação dos provedores, por transparência.
+- Cache do service worker incrementado para a 6.2.4. Sem alterações de lógica, allowlist, Edge Functions, SQL ou segredos.
+
 ## 6.2.3 — 27/12/2026
 
 ### Atualização do service worker sem prender versão antiga

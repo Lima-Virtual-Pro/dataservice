@@ -1,4 +1,4 @@
-/* Dataservice Condutor Enterprise 6.2.3 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
+/* Dataservice Condutor Enterprise 6.2.4 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
@@ -27,7 +27,7 @@ async function refreshAuth(){if(!S.session?.refresh_token)throw Error('Sessão e
  refreshing=(async()=>{const r=await fetch(`${API}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.session.refresh_token})});const d=await r.json();if(!r.ok)throw responseError(d,r.status);setSession(d);return d})();
  try{return await refreshing}finally{refreshing=null}}
 async function req(path,{method='GET',body,headers={},auth=true,binary=false,refreshed=false}={}){
- if(!READY)throw Error('Configure a URL e chave publicável em config.js.');
+ if(!READY)throw Error('O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');
  if(auth&&S.session?.expires_at*1000<Date.now()+50000)await refreshAuth();
  const jwt=auth?S.session?.access_token:null;
  if(auth&&!jwt)throw Error('Você precisa entrar na sua conta.');
@@ -115,7 +115,7 @@ function renderSmartClean(){
  pageTitle('Smart Clean — Limpeza Inteligente','Identifique duplicidades, arquivos auxiliares e itens na lixeira sem excluir nenhum documento.','ANÁLISE SEGURA DE ARMAZENAMENTO');
  const target=$('results');target.replaceChildren();
  const intro=node('div','smartclean-intro');intro.append(node('div','smartclean-symbol','✧'));const copy=node('div');copy.append(node('h3',null,'Recupere espaço com decisão informada'),node('p',null,'A análise compara conteúdo por SHA-256, sinaliza nomes potencialmente temporários e contabiliza itens na lixeira. Nenhum arquivo é movido, alterado ou apagado.'));intro.append(copy);target.append(intro);
- const warning=node('div','smartclean-warning');warning.append(node('strong',null,'Transparência antes de iniciar'),node('p',null,'Para comparar duplicados, o navegador baixa temporariamente apenas grupos de arquivos com o mesmo tamanho e calcula seus hashes localmente. Limite por análise: até 300 arquivos candidatos e 512 MB transferidos para o navegador. Isso pode consumir tráfego do projeto Supabase. Faça a análise em conexão confiável.'));target.append(warning);
+ const warning=node('div','smartclean-warning');warning.append(node('strong',null,'Transparência antes de iniciar'),node('p',null,'Para comparar duplicados, o navegador baixa temporariamente apenas grupos de arquivos com o mesmo tamanho e calcula seus hashes localmente. Limite por análise: até 300 arquivos candidatos e 512 MB transferidos para o navegador. Isso pode consumir bastante tráfego de rede. Faça a análise em conexão confiável.'));target.append(warning);
  if(!S.cleanReport){target.append(node('p','muted','A análise é somente leitura. O sistema não possui dados de acesso recente nem marcadores de retenção legal; por isso não classifica documentos como “sem uso” e não presume que contratos, documentos fiscais ou registros únicos possam ser removidos.'));const startButton=elButton('Iniciar análise do armazenamento',startSmartClean,'primary');startButton.id='cleanScanButton';target.append(startButton);return}
  const r=S.cleanReport,stats=node('div','smartclean-stats');
  const cards=[['Arquivos analisados',String(r.totalFiles)],['Espaço contabilizado',fmtSize(r.totalBytes)],['Candidatos identificados',String(r.findings.length)],['Espaço potencial',fmtSize(r.potentialBytes)]];
@@ -225,9 +225,9 @@ async function shareFile(f){formModal('Compartilhar com e-mail autorizado',[
  alertMsg('Compartilhamento criado com e-mail associado.');
 },'Gerar link')}
 async function revokeShare(s){if(!confirm('Revogar este compartilhamento?'))return;await edge('revoke',{id:s.id,workspaceId:S.workspace.id});await reload()}
-async function addExistingMember(){if(!manageable())throw Error('Apenas proprietário ou administrador pode associar membros.');formModal('Associar conta existente',[{id:'email',label:'E-mail da conta já cadastrada',type:'email',placeholder:'usuario@empresa.com',max:254,help:'Use esta opção se a pessoa já possui conta confirmada no Supabase. Não envia e-mail nem altera a senha; se ela esqueceu a senha, deve usar “Esqueci minha senha” no login.'},{id:'role',label:'Papel de acesso',type:'select',options:(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}))}],async v=>{const email=String(v.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe um e-mail válido.');const result=asList(await rpc('dc5_add_workspace_member_by_email',{p_workspace_id:S.workspace.id,p_email:email,p_role:v.role}));if(!result.length)throw Error('O servidor não confirmou a associação. Atualize a equipe e tente novamente.')},'Associar membro')}
+async function addExistingMember(){if(!manageable())throw Error('Apenas proprietário ou administrador pode associar membros.');formModal('Associar conta existente',[{id:'email',label:'E-mail da conta já cadastrada',type:'email',placeholder:'usuario@empresa.com',max:254,help:'Use esta opção se a pessoa já possui conta confirmada. Não envia e-mail nem altera a senha; se ela esqueceu a senha, deve usar “Esqueci minha senha” no login.'},{id:'role',label:'Papel de acesso',type:'select',options:(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}))}],async v=>{const email=String(v.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe um e-mail válido.');const result=asList(await rpc('dc5_add_workspace_member_by_email',{p_workspace_id:S.workspace.id,p_email:email,p_role:v.role}));if(!result.length)throw Error('O servidor não confirmou a associação. Atualize a equipe e tente novamente.')},'Associar membro')}
 async function inviteMember(){if(!manageable())throw Error('Apenas proprietário ou administrador pode convidar membros.');formModal('Convidar novo usuário',[{id:'email',label:'E-mail do convidado',type:'email',placeholder:'usuario@empresa.com',max:254,help:'A pessoa receberá um convite para confirmar o e-mail e criar a própria senha. Se já tiver conta confirmada, use “Associar conta existente”; se ainda não confirmou o e-mail, peça ao administrador para regularizar.'},{id:'role',label:'Papel de acesso',type:'select',options:(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}))}],async v=>{const email=String(v.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe um e-mail válido.');if(!S.session?.access_token)throw Error('Sua sessão expirou. Entre novamente.');const response=await fetch(`${API}/functions/v1/dc5-invite`,{method:'POST',headers:{apikey:PUB,Authorization:`Bearer ${S.session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({workspaceId:S.workspace.id,email,role:v.role}),cache:'no-store'});let data=null;try{data=await response.json()}catch{}if(!response.ok)throw responseError(data,response.status);if(!data?.invited)throw Error('O servidor não confirmou o convite.');return {message:data.message||'Convite enviado.'}},'Enviar convite')}
-function showRoleGuide(){const box=node('div','legal-content');for(const [title,desc] of [['Proprietário','Controle integral da organização, equipe, papéis e configurações.'],['Administrador','Gerencia arquivos, equipe, auditoria e Smart Clean. Pode atribuir editor e visualizador, mas não administrar o proprietário.'],['Editor','Cria pastas, envia, edita, move, renomeia, restaura e envia arquivos à lixeira. Também gerencia os próprios compartilhamentos. Não administra usuários, auditoria ou Smart Clean.'],['Visualizador','Consulta e baixa arquivos. Não altera documentos, pastas ou compartilhamentos.']])box.append(node('h3',null,title),node('p','legal-paragraph',desc));box.append(node('p','dialog-help','As permissões são aplicadas também no banco de dados por RLS; esconder botões não é a única barreira de segurança.'));simpleDialog('Regras de acesso por perfil',box)}
+function showRoleGuide(){const box=node('div','legal-content');for(const [title,desc] of [['Proprietário','Controle integral da organização, equipe, papéis e configurações.'],['Administrador','Gerencia arquivos, equipe, auditoria e Smart Clean. Pode atribuir editor e visualizador, mas não administrar o proprietário.'],['Editor','Cria pastas, envia, edita, move, renomeia, restaura e envia arquivos à lixeira. Também gerencia os próprios compartilhamentos. Não administra usuários, auditoria ou Smart Clean.'],['Visualizador','Consulta e baixa arquivos. Não altera documentos, pastas ou compartilhamentos.']])box.append(node('h3',null,title),node('p','legal-paragraph',desc));box.append(node('p','dialog-help','As permissões são aplicadas também no servidor; esconder botões não é a única barreira de segurança.'));simpleDialog('Regras de acesso por perfil',box)}
 async function removeMember(m){if(!manageable()||m.role==='owner'||(S.role==='admin'&&!['editor','viewer'].includes(m.role)))throw Error('Você não pode remover este membro.');const pending=!!m.invitation_pending;const message=pending?'Cancelar o convite de '+m.email+'? A conta de autenticação, se já criada, não será apagada.':'Remover '+m.email+' desta organização? A conta continuará existindo, mas perderá acesso aos arquivos deste workspace.';if(!confirm(message))return;await req('/rest/v1/dc5_members?'+filter('workspace_id','eq',S.workspace.id)+'&'+filter('user_id','eq',m.user_id),{method:'DELETE'});await reload();alertMsg(pending?'Convite cancelado. A conta de autenticação não foi apagada.':'Acesso removido desta organização.')}
 async function editMember(m){const options=(S.role==='owner'?['admin','editor','viewer']:['editor','viewer']).map(x=>({value:x,label:x}));const fields=[{id:'role',label:'Papel',type:'select',options}];if(!m.invitation_pending)fields.push({id:'active',label:'Acesso',type:'select',options:[{value:'true',label:'Ativo'},{value:'false',label:'Bloqueado'}]});formModal(m.invitation_pending?'Papel do convite':'Permissão do membro',fields,async v=>{const update={role:v.role};if(!m.invitation_pending)update.active=v.active==='true';await req(`/rest/v1/dc5_members?${filter('workspace_id','eq',S.workspace.id)}&${filter('user_id','eq',m.user_id)}`,{method:'PATCH',body:update})},'Atualizar acesso');$('dialogBody').querySelector('[name=role]').value=m.role;if(!m.invitation_pending)$('dialogBody').querySelector('[name=active]').value=String(m.active)}
 function exportAudit(){const lines=[['id','data','autor','acao','item','detalhe'],...S.audit.map(x=>[x.id,x.created_at,x.actor,x.action,x.item_id,x.detail])];const csv=lines.map(row=>row.map(csvCell).join(';')).join('\r\n');saveBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),'auditoria-condutor.csv')}
@@ -256,7 +256,7 @@ function legal(which){
   ['10. Incidentes e contato','Incidentes suspeitos devem ser comunicados imediatamente ao canal contato@limavirtual.com.br, com identificação da organização, período e impacto conhecido. O procedimento de resposta, prazos de comunicação e responsabilidades devem ser formalizados no contrato e no plano de incidentes. Versão preliminar de 26/12/2026; requer revisão jurídica, confirmação dos suboperadores, mecanismos de transferência internacional e dados cadastrais do controlador/operador antes da oferta comercial.']
  ];
  const box=node('div','legal-content');
- box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.3 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
+ box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.4 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
  for(const [heading,body] of sections){box.append(node('h3',null,heading),node('p','legal-paragraph',body))}
  box.append(node('p','legal-contact','Contato: contato@limavirtual.com.br'));
  simpleDialog(which==='terms'?'Termos de Uso':'Política de Privacidade',box);
@@ -265,7 +265,7 @@ async function showLoggedIn(){S.user=await req('/auth/v1/user');setText('profile
 function base64Url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function pkceCodeChallenge(verifier){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return base64Url(new Uint8Array(digest))}
 async function loginGoogle(){
- if(!READY)throw Error('Configure a URL e chave publicável em config.js.');
+ if(!READY)throw Error('O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');
  if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
  busy(true);
  try{
@@ -308,7 +308,7 @@ async function finishGoogleCallback(){
   });
   let data=null;try{data=await response.json()}catch{}
   if(!response.ok)throw responseError(data,response.status);
-  if(!data?.access_token||!data?.refresh_token||!data?.user?.id)throw Error('O Supabase não retornou uma sessão Google válida.');
+  if(!data?.access_token||!data?.refresh_token||!data?.user?.id)throw Error('Não foi possível concluir o acesso com o Google. Tente novamente.');
   setSession(data);S.user=data.user;
   sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();
   await acceptPendingInvitationIfKnown();
@@ -318,7 +318,7 @@ async function finishGoogleCallback(){
   sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();throw error;
  }finally{busy(false)}
 }
-async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');clearSession();const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});if(String(d.user?.email||'').toLowerCase()!==email.trim().toLowerCase())throw Error('O servidor retornou uma conta diferente da informada. Saia e tente novamente.');setSession(d);S.user=d.user;await acceptPendingInvitationIfKnown();await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
+async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');clearSession();const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});if(String(d.user?.email||'').toLowerCase()!==email.trim().toLowerCase())throw Error('O servidor retornou uma conta diferente da informada. Saia e tente novamente.');setSession(d);S.user=d.user;await acceptPendingInvitationIfKnown();await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
 function storedRecoveryVerifier(){
  try{
   const saved=JSON.parse(localStorage.getItem(RECOVERY_VERIFIER_KEY)||'null');
@@ -329,7 +329,7 @@ function storedRecoveryVerifier(){
 async function requestPasswordRecovery(){
  const email=String($('loginEmail').value||'').trim().toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe seu e-mail no campo de login antes de solicitar a recuperação.');
- if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');
+ if(!READY)throw Error('O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');
  if(!window.crypto?.subtle)throw Error('Este navegador não oferece Web Crypto. Abra o Dataservice em HTTPS e tente novamente.');
  busy(true);
  try{
@@ -406,7 +406,7 @@ async function resume(){if(!READY)return;S.session=stored();if(!S.session?.acces
 let shareResendTimer=null;
 function shareTokenAndEmail(){let token='';try{token=decodeURIComponent(location.hash.slice('#share='.length))}catch{token=''}if(!/^[a-f0-9]{64}$/.test(token))throw Error('Link inválido. Peça um novo link a quem compartilhou o documento.');const email=String($('sharedEmail')?.value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Informe o e-mail autorizado para este compartilhamento.');return {token,email}}
 function startShareResendCountdown(seconds){const button=$('resendSharedOtp');if(!button)return;clearInterval(shareResendTimer);let remaining=Math.max(0,Number(seconds)||60);const render=()=>{button.disabled=remaining>0;button.textContent=remaining>0?`Reenviar código (${remaining}s)`:'Reenviar código'};render();shareResendTimer=setInterval(()=>{remaining-=1;render();if(remaining<=0)clearInterval(shareResendTimer)},1000)}
-async function requestSharedOtp(){const {token,email}=shareTokenAndEmail();if(!READY)throw Error('Configuração Supabase indisponível.');busy(true);
+async function requestSharedOtp(){const {token,email}=shareTokenAndEmail();if(!READY)throw Error('O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');busy(true);
  try{const res=await fetch(`${API}/functions/v1/${encodeURIComponent(cfg.shareFunction||'share')}`,{
    method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({action:'requestOtp',token,email}),cache:'no-store'});
   let data=null;try{data=await res.json()}catch{}
@@ -416,7 +416,7 @@ async function requestSharedOtp(){const {token,email}=shareTokenAndEmail();if(!R
   alertMsg(data?.message||'Se o e-mail informado for o autorizado, enviamos um código de 6 dígitos.');
  }finally{busy(false);if($('resendSharedOtp')&&shareResendTimer)startShareResendCountdown(60)}}
 async function downloadShared(){const {token,email}=shareTokenAndEmail();const code=String($('sharedCode')?.value||'').replace(/[\s-]/g,'');if(!/^\d{6}$/.test(code))throw Error('Digite o código de 6 dígitos enviado ao e-mail autorizado.');busy(true);
- try{if(!READY)throw Error('Configuração Supabase indisponível.');
+ try{if(!READY)throw Error('O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');
   const res=await fetch(`${API}/functions/v1/${encodeURIComponent(cfg.shareFunction||'share')}`,{
    method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({action:'consume',token,email,code}),cache:'no-store'});
   if(!res.ok){let d;try{d=await res.json()}catch{}throw responseError(d,res.status)}
@@ -426,7 +426,7 @@ async function downloadShared(){const {token,email}=shareTokenAndEmail();const c
  }finally{busy(false)}}
 function closeSidebar(){const sidebar=$('sidebar');sidebar?.classList.remove('open');document.body.classList.remove('nav-open');const scrim=$('navScrim');if(scrim)scrim.hidden=true}
 function toggleSidebar(){const open=!$('sidebar')?.classList.contains('open');if(open){$('sidebar')?.classList.add('open');document.body.classList.add('nav-open');if($('navScrim'))$('navScrim').hidden=false}else closeSidebar()}
-function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase carregada. Entre com uma conta previamente habilitada ou aceite um convite.':'Configuração do Supabase incompleta: confira config.js, SQL e as funções de compartilhamento/convite.');
+function bootstrap(){setText('setupNotice',READY?'Entre com uma conta previamente habilitada ou aceite um convite.':'O acesso está temporariamente indisponível. Tente novamente em alguns minutos ou fale com o suporte.');
  const share=location.hash.startsWith('#share=');$('loginCard').hidden=share;$('shareCard').hidden=!share;
  $('loginForm').addEventListener('submit',safe(login));$('googleLoginButton').addEventListener('click',safe(loginGoogle));$('forgotPasswordButton').addEventListener('click',safe(requestPasswordRecovery));$('passwordUpdateForm').addEventListener('submit',safe(saveRecoveredPassword));$('cancelPasswordUpdate').addEventListener('click',safe(cancelPasswordUpdate));$('logout').addEventListener('click',safe(async()=>{if(S.session)try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;$('loginPass').value=''}));
  $('requestSharedOtp').addEventListener('click',safe(requestSharedOtp));$('resendSharedOtp').addEventListener('click',safe(requestSharedOtp));$('downloadShared').addEventListener('click',safe(downloadShared));$('sharedCode').addEventListener('keydown',e=>{if(e.key==='Enter')safe(downloadShared)()});$('leaveShare').addEventListener('click',()=>{history.replaceState(null,'',location.pathname);clearInterval(shareResendTimer);$('sharedEmail').value='';$('sharedCode').value='';$('shareOtpStep').hidden=true;$('shareCard').hidden=true;$('loginCard').hidden=false});
