@@ -1,4 +1,4 @@
-/* Dataservice Condutor Enterprise 6.2.0 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
+/* Dataservice Condutor Enterprise 6.2.1 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
@@ -256,12 +256,12 @@ function legal(which){
   ['10. Incidentes e contato','Incidentes suspeitos devem ser comunicados imediatamente ao canal onsite.limavirtual@gmail.com, com identificação da organização, período e impacto conhecido. O procedimento de resposta, prazos de comunicação e responsabilidades devem ser formalizados no contrato e no plano de incidentes. Versão preliminar de 26/12/2026; requer revisão jurídica, confirmação dos suboperadores, mecanismos de transferência internacional e dados cadastrais do controlador/operador antes da oferta comercial.']
  ];
  const box=node('div','legal-content');
- box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.0 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
+ box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.1 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
  for(const [heading,body] of sections){box.append(node('h3',null,heading),node('p','legal-paragraph',body))}
  box.append(node('p','legal-contact','Contato: onsite.limavirtual@gmail.com'));
  simpleDialog(which==='terms'?'Termos de Uso':'Política de Privacidade',box);
 }
-async function showLoggedIn(){setText('profileName',S.user.email||'Conta');$('authScreen').hidden=true;$('shell').hidden=false;await reload();if(!S.workspace||!S.role){try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;alertMsg('Conta autenticada, mas ainda sem vínculo ativo com uma organização. Peça ao administrador que conclua o convite ou associe seu e-mail.','error');return}await setView('overview')}
+async function showLoggedIn(){S.user=await req('/auth/v1/user');setText('profileName',S.user.email||'Conta');$('authScreen').hidden=true;$('shell').hidden=false;await reload();if(!S.workspace||!S.role){try{await req('/auth/v1/logout',{method:'POST'})}catch{}clearSession();$('shell').hidden=true;$('authScreen').hidden=false;alertMsg('Conta autenticada, mas ainda sem vínculo ativo com uma organização. Peça ao administrador que conclua o convite ou associe seu e-mail.','error');return}await setView('overview')}
 function base64Url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function pkceCodeChallenge(verifier){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return base64Url(new Uint8Array(digest))}
 async function loginGoogle(){
@@ -276,6 +276,7 @@ async function loginGoogle(){
   const redirectTo=new URL('./',location.href).href;
   const target=new URL(`${API}/auth/v1/authorize`);
   target.searchParams.set('provider','google');
+  target.searchParams.set('prompt','select_account');
   target.searchParams.set('redirect_to',redirectTo);
   target.searchParams.set('code_challenge',challenge);
   target.searchParams.set('code_challenge_method','s256');
@@ -317,7 +318,7 @@ async function finishGoogleCallback(){
   sessionStorage.removeItem(OAUTH_VERIFIER_KEY);cleanOAuthCallbackUrl();throw error;
  }finally{busy(false)}
 }
-async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});setSession(d);S.user=d.user;await acceptPendingInvitationIfKnown();await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
+async function login(e){e.preventDefault();busy(true);try{const email=$('loginEmail').value.trim(),password=$('loginPass').value;if(!READY)throw Error('Configuração Supabase pendente. Veja o manual.');clearSession();const d=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},auth:false});if(String(d.user?.email||'').toLowerCase()!==email.trim().toLowerCase())throw Error('O servidor retornou uma conta diferente da informada. Saia e tente novamente.');setSession(d);S.user=d.user;await acceptPendingInvitationIfKnown();await showLoggedIn();$('loginPass').value=''}finally{busy(false)}}
 function storedRecoveryVerifier(){
  try{
   const saved=JSON.parse(localStorage.getItem(RECOVERY_VERIFIER_KEY)||'null');

@@ -1,6 +1,6 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.2.0
+# Manual Técnico — Dataservice Condutor Enterprise 6.2.1
 
-**Atualização:** 26/12/2026  
+**Atualização:** 27/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Contato técnico:** onsite.limavirtual@gmail.com

@@ -1,3 +1,11 @@
+## 6.2.1 — 27/12/2026
+
+### Escolha explícita de conta no login
+- O login Google passa a enviar `prompt=select_account`, exibindo sempre o seletor de contas em vez de reutilizar silenciosamente a conta ativa no aparelho.
+- O login por e-mail/senha limpa a sessão anterior antes de autenticar e recusa, com erro explícito, se o servidor retornar uma conta diferente da informada.
+- A identidade exibida após o login é revalidada em `/auth/v1/user` antes de ser mostrada.
+- Cache do service worker incrementado para a 6.2.1. Sem alterações em Edge Functions, SQL ou segredos.
+
 ## 6.2.0 — 26/12/2026
 
 ### OTP por e-mail no download compartilhado

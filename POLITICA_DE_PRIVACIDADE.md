@@ -1,4 +1,4 @@
-# Política de Privacidade — Dataservice Condutor Enterprise 6.2.0
+# Política de Privacidade — Dataservice Condutor Enterprise 6.2.1
 
 **Versão preliminar:** 1.2 · **Data:** 26/12/2026  
 **Contato de privacidade e suporte:** onsite.limavirtual@gmail.com
