@@ -1,7 +1,7 @@
 # Casos de Uso — Dataservice Condutor Enterprise 6.0
 
 **Versão:** 6.0 · **Data:** 08/12/2026  
-**Contato operacional:** onsite.limavirtual@gmail.com
+**Contato operacional:** contato@limavirtual.com.br
 
 ## Atores
 

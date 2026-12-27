@@ -2,7 +2,7 @@
 
 **Versão documental:** 6.1.0 · **Atualização:** 09/12/2026  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
-**Suporte:** onsite.limavirtual@gmail.com
+**Suporte:** contato@limavirtual.com.br
 
 ## 1. O que é o Dataservice
 
@@ -158,7 +158,7 @@ No celular, o menu lateral abre como painel sobreposto. A área de navegação p
 
 ## 13. Suporte
 
-**E-mail:** onsite.limavirtual@gmail.com  
+**E-mail:** contato@limavirtual.com.br  
 Ao solicitar suporte, informe organização, e-mail da conta, horário aproximado e mensagem de erro. Nunca envie senha, token de sessão ou conteúdo confidencial do documento.
 
 ---

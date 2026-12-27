@@ -1,7 +1,7 @@
 # Matriz preliminar ASG e ODS — Dataservice Condutor Enterprise 6.0
 
 **Data:** 08/12/2026 · **Escopo:** avaliação documental e funcional preliminar  
-**Contato:** onsite.limavirtual@gmail.com
+**Contato:** contato@limavirtual.com.br
 
 ## 1. Conclusão executiva
 

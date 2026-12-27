@@ -1,7 +1,7 @@
-# Política de Privacidade — Dataservice Condutor Enterprise 6.2.1
+# Política de Privacidade — Dataservice Condutor Enterprise 6.2.2
 
 **Versão preliminar:** 1.2 · **Data:** 26/12/2026  
-**Contato de privacidade e suporte:** onsite.limavirtual@gmail.com
+**Contato de privacidade e suporte:** contato@limavirtual.com.br
 
 > **Aviso de publicação:** esta política descreve a arquitetura atualmente conhecida. Antes da oferta comercial, identificar formalmente controlador, operador, suboperadores, razão social/CNPJ, endereço, encarregado quando aplicável, prazos de retenção e mecanismo de transferência internacional. Revisar juridicamente e alinhar ao contrato e ao tratamento real.
 
@@ -93,14 +93,14 @@ A aplicação mantém a sessão de autenticação em sessionStorage do navegador
 
 ## 10. Direitos dos titulares
 
-Os titulares podem exercer os direitos previstos na LGPD perante o controlador responsável. Solicitações relativas a documentos e usuários de uma organização devem ser encaminhadas ao cliente controlador. Para dados tratados diretamente pelo fornecedor, o canal de contato é onsite.limavirtual@gmail.com. O fornecedor apoiará o controlador nos limites do contrato e das informações disponíveis.
+Os titulares podem exercer os direitos previstos na LGPD perante o controlador responsável. Solicitações relativas a documentos e usuários de uma organização devem ser encaminhadas ao cliente controlador. Para dados tratados diretamente pelo fornecedor, o canal de contato é contato@limavirtual.com.br. O fornecedor apoiará o controlador nos limites do contrato e das informações disponíveis.
 
 ## 11. Incidentes de segurança
 
-Suspeitas de acesso indevido, exposição de links ou comprometimento de conta devem ser comunicadas imediatamente ao contato onsite.limavirtual@gmail.com, com organização afetada, período, tipo de dado e evidências disponíveis. As partes devem seguir o plano de incidentes e os prazos legais/contratuais aplicáveis. O procedimento formal de resposta ainda deve ser aprovado antes da produção.
+Suspeitas de acesso indevido, exposição de links ou comprometimento de conta devem ser comunicadas imediatamente ao contato contato@limavirtual.com.br, com organização afetada, período, tipo de dado e evidências disponíveis. As partes devem seguir o plano de incidentes e os prazos legais/contratuais aplicáveis. O procedimento formal de resposta ainda deve ser aprovado antes da produção.
 
 ## 12. Atualizações e contato
 
-Esta política poderá ser atualizada para refletir mudanças técnicas, legais ou contratuais. Dúvidas e solicitações: onsite.limavirtual@gmail.com.
+Esta política poderá ser atualizada para refletir mudanças técnicas, legais ou contratuais. Dúvidas e solicitações: contato@limavirtual.com.br.
 
 **Minuta de 26/12/2026.** A publicação comercial depende de revisão jurídica, confirmação dos papéis de tratamento, inventário final de suboperadores, prazos de retenção, mecanismo de transferência internacional, identificação empresarial e canal formal do encarregado/controlador.

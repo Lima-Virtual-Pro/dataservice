@@ -1,3 +1,9 @@
+## 6.2.2 — 27/12/2026
+
+### E-mail institucional de suporte
+- O canal de suporte/contato exibido (rodapé, Termos, Privacidade e manuais) passa a ser contato@limavirtual.com.br.
+- Cache do service worker incrementado para a 6.2.2. Sem alterações em allowlist, Edge Functions, SQL ou segredos.
+
 ## 6.2.1 — 27/12/2026
 
 ### Escolha explícita de conta no login

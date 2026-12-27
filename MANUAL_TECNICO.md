@@ -1,9 +1,9 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.2.1
+# Manual Técnico — Dataservice Condutor Enterprise 6.2.2
 
 **Atualização:** 27/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
-**Contato técnico:** onsite.limavirtual@gmail.com
+**Contato técnico:** contato@limavirtual.com.br
 
 ## 1. Visão geral da arquitetura
 

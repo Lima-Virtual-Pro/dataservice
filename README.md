@@ -1,4 +1,4 @@
-# DATASERVICE CONDUTOR — ENTERPRISE 6.2.1
+# DATASERVICE CONDUTOR — ENTERPRISE 6.2.2
 
 Aplicação web para repositório documental privado, multi-organização, equipes, cotas, pastas, compartilhamento temporário, auditoria operacional e análise Smart Clean somente leitura.
 
@@ -64,4 +64,4 @@ O projeto Supabase está no Canadá. Use dados fictícios até formalizar LGPD e
 
 ## Contato
 
-onsite.limavirtual@gmail.com
+contato@limavirtual.com.br
