@@ -1,4 +1,4 @@
-/* Public client configuration for Dataservice Condutor Enterprise 6.2.7.
+/* Public client configuration for Dataservice Condutor Enterprise 6.2.8.
    This publishable key is intended for browser use; RLS is the security boundary.
    NEVER place sb_secret, service_role, or administrator credentials in this file. */
 window.DC5_CONFIG = Object.freeze({

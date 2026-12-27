@@ -299,7 +299,11 @@ async function findAuthUserByEmail(email: string): Promise<any | null> {
    null = conta órfã (nenhuma associação pode existir). */
 async function authDeletionBlocker(authUser: any, pendingWorkspaceId: string | null): Promise<string | null> {
   const provenance = String(authUser?.user_metadata?.dataservice_workspace_id || "");
-  if (!validUuid(provenance))
+  /* Contas de convite anteriores ao metadado de proveniência: invited_at
+     presente e e-mail nunca confirmado provam origem em convite não
+     concluído, com o mesmo nível de segurança para exclusão. */
+  const legacyInviteOrphan = Boolean(authUser?.invited_at) && !authUser?.email_confirmed_at;
+  if (!validUuid(provenance) && !legacyInviteOrphan)
     return "a conta não foi criada por um convite do Dataservice e pode ser usada em outro sistema do mesmo projeto";
   const providers = (Array.isArray(authUser?.identities) ? authUser.identities : [])
     .map((i: any) => String(i?.provider || ""));
@@ -339,6 +343,21 @@ async function audit(workspaceId: string, action: string, actorEmail: string, de
   } catch {
     console.error("Audit insert failed for", action);
   }
+}
+
+/* Conta antiga de convite já confirmado (clicou no link, mas nunca criou
+   senha): não apagar — pode ter senha em outro sistema. O caminho seguro é
+   enviar link de criação de senha e gravar a associação pendente. */
+async function orphanRecoveryEligible(authUser: any): Promise<boolean> {
+  if (!authUser?.invited_at || !authUser?.email_confirmed_at) return false;
+  const providers = (Array.isArray(authUser?.identities) ? authUser.identities : [])
+    .map((i: any) => String(i?.provider || ""));
+  if (providers.some((p: string) => p && p !== "email")) return false;
+  const memberships = await membershipsOfUser(String(authUser.id));
+  if (memberships.length) return false;
+  const q = new URLSearchParams({ created_by: "eq." + String(authUser.id), select: "id", limit: "1" });
+  const owned = await adminApi("/rest/v1/dc5_workspaces?" + q.toString());
+  return !(Array.isArray(owned) && owned.length);
 }
 
 async function handleDeleteMember(body: any, origin: string | null, actorUser: { id: string; email: string }): Promise<Response> {
@@ -499,8 +518,49 @@ Deno.serve(async (req: Request) => {
         } catch (cleanupError) {
           console.error("Orphan invite cleanup failed", Number((cleanupError as any)?.status || 0) || "unknown");
         }
-        if (!cleaned)
+        if (!cleaned) {
+          /* Conta antiga de convite confirmado, sem nenhuma associação:
+             envia link de criação de senha (mesma página de confirmação,
+             token só consumido no clique) e grava a associação pendente. */
+          try {
+            const orphan = await findAuthUserByEmail(email);
+            if (orphan?.id && String(orphan.id) !== user.id && await orphanRecoveryEligible(orphan)) {
+              const recovery = await adminApi("/auth/v1/admin/generate_link", {
+                method: "POST",
+                body: JSON.stringify({ type: "recovery", email, redirect_to: siteUrl })
+              });
+              let recoveryToken = String(recovery?.hashed_token || recovery?.properties?.hashed_token || "");
+              const recoveryAction = String(recovery?.action_link || recovery?.properties?.action_link || "");
+              if (!recoveryToken && recoveryAction) {
+                try { recoveryToken = new URL(recoveryAction).searchParams.get("token") || ""; } catch { recoveryToken = ""; }
+              }
+              if (!recoveryToken) throw new Error("generate_link recovery sem token");
+              const recoveryLink = siteUrl + "?invite_token=" + encodeURIComponent(recoveryToken) +
+                "&invite_type=recovery&invite_workspace=" + encodeURIComponent(workspaceId);
+              await sendInviteEmail(email, recoveryLink);
+              const insert = await fetch(base + "/rest/v1/dc5_members?select=user_id", {
+                method: "POST",
+                headers: { ...adminHeaders(), Prefer: "return=representation" },
+                body: JSON.stringify({
+                  workspace_id: workspaceId, user_id: String(orphan.id), role,
+                  active: false, invitation_pending: true,
+                  invite_sent_at: new Date().toISOString(), invited_by: user.id
+                }),
+                cache: "no-store"
+              });
+              if (!insert.ok) console.error("Recovery invite email sent but membership insert failed", insert.status);
+              await audit(workspaceId, "orphan_invite_recovery_sent", user.email,
+                "Conta antiga de convite sem associação: link de criação de senha enviado para " + email, String(orphan.id));
+              return reply(200, {
+                invited: true, resent: true, email, role, status: "pending",
+                message: "Esta conta já existia de um convite anterior. Enviamos um link para a pessoa criar a senha e ativar o acesso."
+              }, origin);
+            }
+          } catch (recoveryError) {
+            console.error("Orphan recovery invite failed", Number((recoveryError as any)?.status || 0) || "unknown");
+          }
           return reply(409, { error: "Esta conta já existe. Se o e-mail estiver confirmado, use “Associar conta existente”; se a pessoa esqueceu ou nunca criou a senha, peça para usar “Esqueci minha senha” no login." }, origin);
+        }
         try {
           generated = await generateInviteLink();
         } catch (retryError) {

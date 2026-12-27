@@ -1,3 +1,11 @@
+## 6.2.8 — 27/12/2026
+
+### Contas órfãs de convites antigos destravadas
+- A limpeza de conta órfã exigia o metadado de proveniência, que só existe nos convites novos; contas de convites antigos (antes da 6.2.4) nunca eram limpas e o reconvite sempre acusava "conta já existe".
+- Agora, conta com `invited_at` e e-mail nunca confirmado, sem associação, sem login social e sem organização própria também é elegível para exclusão segura (cancelar convite e reconvite).
+- Conta antiga já confirmada, sem nenhuma associação: não é apagada (pode ter senha em outro sistema); o reconvite envia link de criação de senha pela página de confirmação e grava a associação pendente.
+- Deploy: workflow `deploy-dc5-invite.yml` (Run workflow novo, sem Re-run) — um único deploy cobre a 6.2.7 e a 6.2.8. Cache do service worker incrementado para a 6.2.8.
+
 ## 6.2.7 — 27/12/2026
 
 ### Convite com página de confirmação (proteção contra pré-busca de e-mail)
