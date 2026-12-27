@@ -1,3 +1,11 @@
+## 6.2.6 — 27/12/2026
+
+### Cancelar convite exclui a conta de login órfã
+- Cancelar um convite pendente agora passa pela `dc5-invite` (ação `deleteMember`): se a conta foi criada por convite do Dataservice, não tem associação em nenhuma outra organização, não usa login social e não criou organização, a conta de autenticação é excluída junto e o e-mail pode ser convidado do zero.
+- Membro ativo/bloqueado ou conta de outra origem (projeto compartilhado com o SWIRI): só a associação é removida e a tela explica que a conta foi mantida, com o caminho “Associar conta existente” / “Esqueci minha senha”.
+- Conta órfã de convite já cancelado anteriormente é limpa automaticamente ao reconvidar o mesmo e-mail, com os mesmos critérios; remoções e limpezas ficam na trilha de auditoria.
+- Deploy: workflow `deploy-dc5-invite.yml` (Run workflow novo, sem Re-run). Cache do service worker incrementado para a 6.2.6.
+
 ## 6.2.5 — 27/12/2026
 
 ### Primeiro acesso pelo convite não cai mais no login comum

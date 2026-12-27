@@ -9,6 +9,13 @@
  * associação pendente só é gravada após o SMTP aceitar a mensagem.
  * O link é credencial: nunca registrar em log nem devolver na resposta.
  * verify_jwt=false é intencional (preflight CORS); JWT/papel validados aqui.
+ *
+ * Ação deleteMember: remove a associação e, somente para convite pendente
+ * criado por esta função (metadado dataservice_workspace_id), sem outra
+ * associação e sem login social, apaga também a conta Auth — projeto é
+ * compartilhado (SWIRI), então membro ativo ou conta de outra origem nunca
+ * tem a conta Auth apagada por aqui. Conta órfã de convite já cancelado é
+ * limpa no reconvite, com os mesmos critérios, antes de gerar novo link.
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -261,6 +268,168 @@ async function existingMembership(workspaceId: string, userId: string): Promise<
   return Array.isArray(rows) ? (rows[0] || null) : null;
 }
 
+async function membershipsOfUser(userId: string): Promise<any[]> {
+  const q = new URLSearchParams({ user_id: "eq." + userId, select: "workspace_id,role,active,invitation_pending", limit: "100" });
+  const rows = await adminApi("/rest/v1/dc5_members?" + q.toString());
+  return Array.isArray(rows) ? rows : [];
+}
+
+async function authUserById(userId: string): Promise<any | null> {
+  try {
+    return await adminApi("/auth/v1/admin/users/" + encodeURIComponent(userId));
+  } catch (error) {
+    if (Number((error as any)?.status || 0) === 404) return null;
+    throw error;
+  }
+}
+
+async function findAuthUserByEmail(email: string): Promise<any | null> {
+  for (let page = 1; page <= 10; page++) {
+    const data = await adminApi("/auth/v1/admin/users?page=" + page + "&per_page=1000");
+    const users = Array.isArray(data?.users) ? data.users : [];
+    const found = users.find((u: any) => String(u?.email || "").trim().toLowerCase() === email);
+    if (found) return found;
+    if (users.length < 1000) return null;
+  }
+  return null;
+}
+
+/* Retorna o motivo que impede apagar a conta Auth, ou null se for seguro.
+   pendingWorkspaceId: organização do convite pendente sendo cancelado;
+   null = conta órfã (nenhuma associação pode existir). */
+async function authDeletionBlocker(authUser: any, pendingWorkspaceId: string | null): Promise<string | null> {
+  const provenance = String(authUser?.user_metadata?.dataservice_workspace_id || "");
+  if (!validUuid(provenance))
+    return "a conta não foi criada por um convite do Dataservice e pode ser usada em outro sistema do mesmo projeto";
+  const providers = (Array.isArray(authUser?.identities) ? authUser.identities : [])
+    .map((i: any) => String(i?.provider || ""));
+  if (providers.some((p: string) => p && p !== "email"))
+    return "a conta usa login social e pode ser usada em outro sistema";
+  const memberships = await membershipsOfUser(String(authUser.id));
+  const others = memberships.filter((m: any) =>
+    !(pendingWorkspaceId && m.workspace_id === pendingWorkspaceId && m.invitation_pending && !m.active));
+  if (others.length)
+    return "a conta tem acesso ou convite em outra organização";
+  const q = new URLSearchParams({ created_by: "eq." + String(authUser.id), select: "id", limit: "1" });
+  const owned = await adminApi("/rest/v1/dc5_workspaces?" + q.toString());
+  if (Array.isArray(owned) && owned.length)
+    return "a conta é criadora de uma organização";
+  return null;
+}
+
+async function deleteAuthUser(userId: string): Promise<void> {
+  await adminApi("/auth/v1/admin/users/" + encodeURIComponent(userId), { method: "DELETE" });
+}
+
+async function deleteMembershipRow(workspaceId: string, userId: string): Promise<void> {
+  const q = new URLSearchParams({ workspace_id: "eq." + workspaceId, user_id: "eq." + userId });
+  await adminApi("/rest/v1/dc5_members?" + q.toString(), {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" }
+  });
+}
+
+async function audit(workspaceId: string, action: string, actorEmail: string, detail: string, itemId: string): Promise<void> {
+  try {
+    await adminApi("/rest/v1/dc5_audit", {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ workspace_id: workspaceId, action, actor: actorEmail, detail, item_id: itemId })
+    });
+  } catch {
+    console.error("Audit insert failed for", action);
+  }
+}
+
+async function handleDeleteMember(body: any, origin: string | null, actorUser: { id: string; email: string }): Promise<Response> {
+  const workspaceId = String(body?.workspaceId || "").trim().toLowerCase();
+  const targetUserId = String(body?.userId || "").trim().toLowerCase();
+  if (!validUuid(workspaceId) || !validUuid(targetUserId))
+    return reply(400, { error: "Organização ou membro inválido." }, origin);
+  if (targetUserId === actorUser.id)
+    return reply(409, { error: "Você não pode remover a própria conta por esta tela." }, origin);
+
+  const actorRole = await memberRole(workspaceId, actorUser.id);
+  if (!["owner", "admin"].includes(actorRole || ""))
+    return reply(403, { error: "Somente proprietário ou administrador pode remover membros." }, origin);
+
+  const target = await existingMembership(workspaceId, targetUserId);
+  if (!target) return reply(404, { error: "Este membro não consta mais na equipe. Atualize a lista." }, origin);
+  if (target.role === "owner")
+    return reply(403, { error: "O proprietário não pode ser removido por esta tela." }, origin);
+  if (actorRole === "admin" && !["editor", "viewer"].includes(String(target.role || "")))
+    return reply(403, { error: "Administradores podem remover apenas editores e visualizadores." }, origin);
+
+  const pending = Boolean(target.invitation_pending) && !target.active;
+  const authUser = await authUserById(targetUserId);
+  const targetEmail = String(authUser?.email || "").trim().toLowerCase();
+
+  /* Membro ativo ou bloqueado: só a associação sai. A conta Auth pode ser
+     usada em outra organização ou em outro sistema do projeto compartilhado. */
+  if (!pending) {
+    await deleteMembershipRow(workspaceId, targetUserId);
+    await audit(workspaceId, "member_removed", actorUser.email,
+      "Acesso removido da organização: " + (targetEmail || targetUserId) + ". Conta de autenticação mantida.", targetUserId);
+    return reply(200, {
+      removed: true, authDeleted: false,
+      message: "Acesso removido desta organização. A conta de login foi mantida, pois pode ser usada em outra organização ou sistema. Para voltar, use “Associar conta existente”."
+    }, origin);
+  }
+
+  if (!authUser) {
+    await deleteMembershipRow(workspaceId, targetUserId);
+    await audit(workspaceId, "invite_cancelled", actorUser.email,
+      "Convite cancelado; conta de autenticação já não existia: " + targetUserId, targetUserId);
+    return reply(200, {
+      removed: true, authDeleted: true,
+      message: "Convite cancelado. A conta de login já não existia; o e-mail pode ser convidado novamente."
+    }, origin);
+  }
+
+  const blocker = await authDeletionBlocker(authUser, workspaceId);
+  if (blocker) {
+    await deleteMembershipRow(workspaceId, targetUserId);
+    await audit(workspaceId, "invite_cancelled", actorUser.email,
+      "Convite cancelado sem apagar a conta (" + blocker + "): " + (targetEmail || targetUserId), targetUserId);
+    return reply(200, {
+      removed: true, authDeleted: false,
+      message: "Convite cancelado, mas a conta de login foi mantida porque " + blocker +
+        ". Para dar acesso de novo, use “Associar conta existente” se o e-mail estiver confirmado, ou peça à pessoa para usar “Esqueci minha senha”."
+    }, origin);
+  }
+
+  /* Elegível: tenta apagar a conta; se uma chave estrangeira segurar,
+     remove a associação primeiro e tenta de novo. */
+  let authDeleted = false;
+  try {
+    await deleteAuthUser(targetUserId);
+    authDeleted = true;
+  } catch {
+    try {
+      await deleteMembershipRow(workspaceId, targetUserId);
+      await deleteAuthUser(targetUserId);
+      authDeleted = true;
+    } catch (error) {
+      console.error("Auth user delete failed", Number((error as any)?.status || 0) || "unknown");
+    }
+  }
+  if (authDeleted) {
+    try { await deleteMembershipRow(workspaceId, targetUserId); } catch { /* cascata já removeu */ }
+    await audit(workspaceId, "invite_cancelled_auth_deleted", actorUser.email,
+      "Convite cancelado e conta de autenticação excluída: " + (targetEmail || targetUserId), targetUserId);
+    return reply(200, {
+      removed: true, authDeleted: true,
+      message: "Convite cancelado e conta de login excluída. O e-mail pode ser convidado novamente do zero."
+    }, origin);
+  }
+  await audit(workspaceId, "invite_cancelled", actorUser.email,
+    "Convite cancelado; exclusão da conta de autenticação falhou: " + (targetEmail || targetUserId), targetUserId);
+  return reply(200, {
+    removed: true, authDeleted: false,
+    message: "Convite cancelado, mas não foi possível excluir a conta de login agora. Tente convidar o e-mail novamente; se ele constar como existente, o sistema tentará limpar a conta órfã, ou use “Associar conta existente”."
+  }, origin);
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (origin && !allowedOrigins.includes(origin)) return reply(403, { error: "Origem não autorizada." }, null);
@@ -270,13 +439,14 @@ Deno.serve(async (req: Request) => {
   const length = Number(req.headers.get("content-length") || 0);
   if (length > 8192) return reply(413, { error: "Requisição muito grande." }, origin);
   if (!base || !secret || !publicKey) return reply(503, { error: "Serviço de convite não configurado no servidor." }, origin);
-  if (!smtpConfigured()) return reply(503, { error: "Envio de e-mail do convite não configurado no servidor. Nenhum convite foi criado." }, origin);
 
   let body: any;
   try { body = await req.json(); } catch { return reply(400, { error: "JSON inválido." }, origin); }
 
   try {
     const user = await actor(req);
+    if (String(body?.action || "") === "deleteMember") return await handleDeleteMember(body, origin, user);
+    if (!smtpConfigured()) return reply(503, { error: "Envio de e-mail do convite não configurado no servidor. Nenhum convite foi criado." }, origin);
     const workspaceId = String(body?.workspaceId || "").trim().toLowerCase();
     const email = String(body?.email || "").trim().toLowerCase();
     const role = String(body?.role || "").trim().toLowerCase();
@@ -296,25 +466,52 @@ Deno.serve(async (req: Request) => {
 
     /* Gera o link sem enviar e-mail pelo Auth global. O link é credencial:
        nunca logar, nunca devolver na resposta. */
+    const generateInviteLink = () => adminApi("/auth/v1/admin/generate_link", {
+      method: "POST",
+      body: JSON.stringify({
+        type: "invite",
+        email,
+        data: { dataservice_workspace_id: workspaceId },
+        redirect_to: siteUrl
+      })
+    });
     let generated: any;
     try {
-      generated = await adminApi("/auth/v1/admin/generate_link", {
-        method: "POST",
-        body: JSON.stringify({
-          type: "invite",
-          email,
-          data: { dataservice_workspace_id: workspaceId },
-          redirect_to: siteUrl
-        })
-      });
+      generated = await generateInviteLink();
     } catch (error) {
       const status = Number((error as any)?.status || 0);
       const message = String((error as Error)?.message || "");
-      if (status === 422 || /already registered|already exists|user exists|already been registered/i.test(message))
-        return reply(409, { error: "Esta conta já existe. Se o e-mail estiver confirmado, use “Associar conta existente”; se ainda não estiver confirmado, peça ao administrador para regularizar o primeiro acesso." }, origin);
+      if (status === 422 || /already registered|already exists|user exists|already been registered/i.test(message)) {
+        /* Conta órfã de convite cancelado (associação já removida): se foi
+           criada por convite do Dataservice, não tem nenhuma associação e
+           não usa login social, apaga e gera o convite do zero. Qualquer
+           outro caso mantém a conta e orienta o caminho manual. */
+        let cleaned = false;
+        try {
+          const orphan = await findAuthUserByEmail(email);
+          if (orphan?.id && String(orphan.id) !== user.id &&
+              (await authDeletionBlocker(orphan, null)) === null) {
+            await deleteAuthUser(String(orphan.id));
+            await audit(workspaceId, "orphan_invite_account_deleted", user.email,
+              "Conta órfã de convite anterior excluída para reconvidar: " + email, String(orphan.id));
+            cleaned = true;
+          }
+        } catch (cleanupError) {
+          console.error("Orphan invite cleanup failed", Number((cleanupError as any)?.status || 0) || "unknown");
+        }
+        if (!cleaned)
+          return reply(409, { error: "Esta conta já existe. Se o e-mail estiver confirmado, use “Associar conta existente”; se a pessoa esqueceu ou nunca criou a senha, peça para usar “Esqueci minha senha” no login." }, origin);
+        try {
+          generated = await generateInviteLink();
+        } catch (retryError) {
+          console.error("Auth generate_link retry after cleanup failed", Number((retryError as any)?.status || 0) || "unknown");
+          return reply(502, { error: "A conta anterior foi limpa, mas não foi possível gerar o novo convite. Tente convidar novamente." }, origin);
+        }
+      } else {
       if (status === 429) return reply(429, { error: "Limite temporário de convites atingido. Aguarde antes de tentar novamente." }, origin);
       console.error("Auth generate_link failed", status || "unknown");
       return reply(502, { error: "Não foi possível gerar o convite. Tente novamente em alguns minutos." }, origin);
+      }
     }
 
     const invitedUserId = String(generated?.id || generated?.user?.id || "");
