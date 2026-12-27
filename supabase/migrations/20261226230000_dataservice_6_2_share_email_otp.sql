@@ -122,11 +122,11 @@ begin
     return;
   end if;
 
-  update public.dc5_share_otps
+  update public.dc5_share_otps o
      set invalidated_at = now()
-   where share_id = v.id
-     and consumed_at is null
-     and invalidated_at is null;
+   where o.share_id = v.id
+     and o.consumed_at is null
+     and o.invalidated_at is null;
 
   insert into public.dc5_share_otps(
     share_id, recipient_email, code_hash, max_attempts, expires_at
@@ -139,9 +139,9 @@ begin
   insert into public.dc5_audit(workspace_id, actor, action, item_id, detail)
   values (v.workspace_id, null, 'share.otp_requested', v.file_id, v.id::text);
 
-  delete from public.dc5_share_otps
-   where share_id = v.id
-     and created_at < now() - interval '7 days';
+  delete from public.dc5_share_otps o
+   where o.share_id = v.id
+     and o.created_at < now() - interval '7 days';
 
   return query select 'ok'::text, v_otp_id, v.id;
 end;
@@ -258,14 +258,14 @@ begin
     return;
   end if;
 
-  select *
+  select t.*
     into o
-    from public.dc5_share_otps
-   where share_id = v.id
-     and recipient_email = v_email
-     and consumed_at is null
-     and invalidated_at is null
-   order by created_at desc
+    from public.dc5_share_otps t
+   where t.share_id = v.id
+     and t.recipient_email = v_email
+     and t.consumed_at is null
+     and t.invalidated_at is null
+   order by t.created_at desc
    limit 1
    for update;
 
@@ -302,9 +302,9 @@ begin
   end if;
 
   if o.code_hash <> p_code_hash then
-    update public.dc5_share_otps
-       set attempts = attempts + 1
-     where id = o.id;
+    update public.dc5_share_otps t
+       set attempts = t.attempts + 1
+     where t.id = o.id;
     insert into public.dc5_audit(workspace_id, actor, action, item_id, detail)
     values (v.workspace_id, null, 'share.otp_verify_failed', v.file_id,
             v.id::text || ':wrong_code');
@@ -312,13 +312,13 @@ begin
     return;
   end if;
 
-  update public.dc5_share_otps
+  update public.dc5_share_otps t
      set consumed_at = now()
-   where id = o.id;
+   where t.id = o.id;
 
-  update public.dc5_shares
-     set used_downloads = used_downloads + 1
-   where id = v.id;
+  update public.dc5_shares s
+     set used_downloads = s.used_downloads + 1
+   where s.id = v.id;
 
   insert into public.dc5_audit(workspace_id, actor, action, item_id, detail)
   values (v.workspace_id, null, 'share.download', v.file_id, v.id::text);
