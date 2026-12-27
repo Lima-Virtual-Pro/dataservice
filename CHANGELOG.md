@@ -1,3 +1,10 @@
+## 6.2.3 — 27/12/2026
+
+### Atualização do service worker sem prender versão antiga
+- HTML/JS/CSS passam a network-first (cache só como reserva offline); instalação busca os arquivos ignorando o cache HTTP.
+- A página verifica atualização do service worker ao abrir e recarrega uma única vez quando a nova versão assume o controle.
+- Sem alterações em allowlist, Edge Functions, SQL ou segredos.
+
 ## 6.2.2 — 27/12/2026
 
 ### E-mail institucional de suporte

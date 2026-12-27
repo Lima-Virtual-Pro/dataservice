@@ -1,4 +1,4 @@
-/* Dataservice Condutor Enterprise 6.2.2 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
+/* Dataservice Condutor Enterprise 6.2.3 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
@@ -256,7 +256,7 @@ function legal(which){
   ['10. Incidentes e contato','Incidentes suspeitos devem ser comunicados imediatamente ao canal contato@limavirtual.com.br, com identificação da organização, período e impacto conhecido. O procedimento de resposta, prazos de comunicação e responsabilidades devem ser formalizados no contrato e no plano de incidentes. Versão preliminar de 26/12/2026; requer revisão jurídica, confirmação dos suboperadores, mecanismos de transferência internacional e dados cadastrais do controlador/operador antes da oferta comercial.']
  ];
  const box=node('div','legal-content');
- box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.2 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
+ box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.3 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
  for(const [heading,body] of sections){box.append(node('h3',null,heading),node('p','legal-paragraph',body))}
  box.append(node('p','legal-contact','Contato: contato@limavirtual.com.br'));
  simpleDialog(which==='terms'?'Termos de Uso':'Política de Privacidade',box);
@@ -439,7 +439,7 @@ function bootstrap(){setText('setupNotice',READY?'Configuração do Supabase car
  $('search').addEventListener('input',()=>{if(['overview','files','trash'].includes(S.view))refreshView()});$('refresh').addEventListener('click',safe(reload));
  $('closeDialog').addEventListener('click',()=>$('dialog').close());$('dialog').addEventListener('click',e=>{if(e.target===$('dialog'))$('dialog').close()});
  $('termsButton').addEventListener('click',()=>legal('terms'));$('privacyButton').addEventListener('click',()=>legal('privacy'));$('privacyNav').addEventListener('click',()=>legal('privacy'));
- if(!share){const hashParams=new URLSearchParams(location.hash.startsWith('#')?location.hash.slice(1):location.hash);const returned=new URLSearchParams(location.search);const callback=returned.has('code')||returned.has('error')||returned.has('error_description');if(hashParams.get('type')==='invite')safe(finishInviteCallback)();else if(callback&&storedRecoveryVerifier())safe(finishPasswordRecovery)();else if(callback)safe(finishGoogleCallback)();else resume()}if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ if(!share){const hashParams=new URLSearchParams(location.hash.startsWith('#')?location.hash.slice(1):location.hash);const returned=new URLSearchParams(location.search);const callback=returned.has('code')||returned.has('error')||returned.has('error_description');if(hashParams.get('type')==='invite')safe(finishInviteCallback)();else if(callback&&storedRecoveryVerifier())safe(finishPasswordRecovery)();else if(callback)safe(finishGoogleCallback)();else resume()}if('serviceWorker'in navigator&&location.protocol==='https:'){const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!sessionStorage.getItem('dc5_sw_reloaded')){sessionStorage.setItem('dc5_sw_reloaded','1');location.reload();}});navigator.serviceWorker.register('./sw.js').then(r=>r.update()).catch(()=>{});}
 }
 bootstrap();
 window.DC5_TEST={validName,fmtSize};window.DC6_TEST={isTemporaryName,buildCleanFindings,cleanBytesByKind};
