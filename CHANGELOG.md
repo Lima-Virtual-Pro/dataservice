@@ -1,3 +1,10 @@
+## 6.2.7 — 27/12/2026
+
+### Convite com página de confirmação (proteção contra pré-busca de e-mail)
+- O e-mail de convite não leva mais o link direto de verificação: gateways de e-mail corporativo (antivírus/Safe Links) abrem links automaticamente e consumiam o token de uso único antes do clique, fazendo o link mais recente chegar "inválido, expirado ou já usado".
+- Agora o link abre a página de confirmação do Dataservice ("Confirmar convite e criar senha"); o token (`token_hash` do `generate_link`) só é consumido no clique do botão, via `POST /auth/v1/verify` (type=invite), e então abre a tela de criar senha. Abrir o e-mail ou pré-carregar a página não consome o convite.
+- Deploy: workflow `deploy-dc5-invite.yml` (Run workflow novo, sem Re-run). Cache do service worker incrementado para a 6.2.7.
+
 ## 6.2.6 — 27/12/2026
 
 ### Cancelar convite exclui a conta de login órfã

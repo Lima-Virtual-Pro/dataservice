@@ -236,8 +236,8 @@ async function sendInviteEmail(to: string, actionLink: string): Promise<void> {
     "Olá,",
     "",
     "Você foi convidado(a) para acessar uma organização no Dataservice",
-    "Condutor Enterprise. Para confirmar o e-mail e definir sua senha,",
-    "abra o link abaixo:",
+    "Condutor Enterprise. Para confirmar o convite e definir sua senha,",
+    "abra o link abaixo e toque em “Confirmar convite e criar senha”:",
     "",
     actionLink,
     "",
@@ -516,7 +516,20 @@ Deno.serve(async (req: Request) => {
 
     const invitedUserId = String(generated?.id || generated?.user?.id || "");
     const actionLink = String(generated?.action_link || generated?.properties?.action_link || "");
-    if (!validUuid(invitedUserId) || !/^https:\/\//.test(actionLink)) {
+    /* O e-mail NÃO leva o link direto de verificação do Auth: gateways de
+       e-mail corporativo (antivírus/Safe Links) abrem links automaticamente
+       e consumiriam o token de uso único antes do clique da pessoa. O link
+       enviado abre a página de confirmação do Dataservice; o token só é
+       consumido no clique do botão (POST /auth/v1/verify com token_hash). */
+    let hashedToken = String(generated?.hashed_token || generated?.properties?.hashed_token || "");
+    if (!hashedToken && actionLink) {
+      try { hashedToken = new URL(actionLink).searchParams.get("token") || ""; } catch { hashedToken = ""; }
+    }
+    const inviteLink = hashedToken
+      ? siteUrl + "?invite_token=" + encodeURIComponent(hashedToken)
+      : actionLink;
+    if (!hashedToken) console.error("Auth generate_link returned no hashed_token; falling back to action_link");
+    if (!validUuid(invitedUserId) || !/^https:\/\//.test(inviteLink)) {
       console.error("Auth generate_link returned no user id or link");
       return reply(502, { error: "O serviço de autenticação não confirmou a criação do convite." }, origin);
     }
@@ -529,7 +542,7 @@ Deno.serve(async (req: Request) => {
     /* Envia primeiro: associação pendente só é gravada após o SMTP aceitar.
        Falha aqui é erro visível — nada de "concluído" sem e-mail. */
     try {
-      await sendInviteEmail(email, actionLink);
+      await sendInviteEmail(email, inviteLink);
     } catch (error) {
       console.error("Invite email send failed", String((error as Error)?.message || "").slice(0, 140));
       return reply(502, { error: "O e-mail de convite não pôde ser enviado. Nenhuma associação foi gravada; tente novamente." }, origin);
