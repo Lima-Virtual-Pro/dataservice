@@ -54,4 +54,4 @@
 - Download de arquivo por link: testado pelo usuário.
 - Controle de quantidade/limite de downloads: testado pelo usuário.
 - Os resultados acima são validações informadas pelo usuário; não foram executados diretamente pelo agente.
-- Upload de arquivo, limite de 50 MiB, expiração/revogação de links, isolamento multi-organização e demais gates E2E permanecem pendentes.
+- Upload de arquivo, limite de 50 MB, expiração/revogação de links, isolamento multi-organização e demais gates E2E permanecem pendentes.

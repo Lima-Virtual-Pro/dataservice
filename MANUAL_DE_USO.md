@@ -87,7 +87,7 @@ A associação de conta existente não envia convite, não cria senha e não alt
 2. Selecione **Nova pasta**, informe o nome e confirme.
 3. Clique na pasta para abri-la. Use **Raiz** para retornar ao nível superior.
 4. Selecione **Enviar arquivos** e escolha os documentos.
-5. O limite técnico atual é **50 MiB por arquivo**. A cota padrão inicial é **1 GiB por organização**, podendo ser ajustada administrativamente.
+5. O limite técnico atual é **50 MB por arquivo**. A cota padrão inicial é **1 GB por organização**, podendo ser ajustada administrativamente.
 6. O sistema reserva a cota no banco antes do upload e finaliza a operação após confirmar o objeto no Storage.
 7. Na linha do arquivo, use as ações disponíveis: editar informações, mover, baixar, compartilhar ou enviar para a lixeira.
 8. A busca considera nome e descrição na pasta atual.

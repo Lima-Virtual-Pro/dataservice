@@ -38,12 +38,12 @@ A implementação funcional está avançada, mas os itens críticos de homologa�
 
 - [x] Bucket privado dedicado.
 - [x] RLS nas tabelas Dataservice.
-- [x] Limite técnico de 50 MiB por arquivo.
+- [x] Limite técnico de 50 MB por arquivo.
 - [x] Pipeline de reserva, upload e finalização implementado.
 - [x] Download de arquivo por link — testado pelo usuário.
 - [x] Recuperação de arquivo enviado à lixeira — testada pelo usuário.
 - [ ] Upload real em navegador.
-- [ ] Teste de fronteira 50 MiB e rejeição acima do limite.
+- [ ] Teste de fronteira 50 MB e rejeição acima do limite.
 - [ ] Concorrência de cota entre usuários.
 - [ ] Procedimento de objetos órfãos e reservas pendentes.
 - [ ] Teste de isolamento entre duas organizações.

@@ -49,7 +49,7 @@
 **Ator:** owner/admin/editor.  
 **Pré-condições:** organização selecionada, papel ativo, cota disponível e arquivo dentro do limite.  
 **Fluxo:** selecionar pasta → escolher arquivo → banco reserva cota → Storage recebe objeto → RPC finaliza registro → arquivo aparece na listagem.  
-**Exceções:** sem cota, arquivo maior que 50 MiB, falha de rede, falha no Storage ou reserva não finalizada.  
+**Exceções:** sem cota, arquivo maior que 50 MB, falha de rede, falha no Storage ou reserva não finalizada.  
 **Critério de aceite:** somente arquivos finalizados ficam disponíveis; falhas não devem deixar o arquivo como ativo.
 
 ## UC-06 — Compartilhar arquivo temporariamente

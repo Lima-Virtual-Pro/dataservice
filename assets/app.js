@@ -1,13 +1,13 @@
-/* Dataservice Condutor Enterprise 6.2.8 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
+/* Dataservice Condutor Enterprise 6.2.9 — share download with e-mail OTP, invitations, member privacy and three-step deletion protection. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.DC5_CONFIG||{};
 const API=String(cfg.supabaseUrl||'').replace(/\/$/,'');
 const PUB=String(cfg.publishableKey||'');
 const READY=/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(API) && (/^sb_publishable_/.test(PUB)||/^eyJ/.test(PUB));
-const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1024*1024,OAUTH_VERIFIER_KEY='dc5_google_code_verifier',RECOVERY_VERIFIER_KEY='dc5_password_recovery_pkce',INVITE_WORKSPACE_KEY='dc5_pending_invite_workspace',INVITE_PASSWORD_SET_KEY='dc5_invite_password_set';
+const BUCKET='dataservice-condutor-enterprise',MAX_SIZE=50*1000*1000,OAUTH_VERIFIER_KEY='dc5_google_code_verifier',RECOVERY_VERIFIER_KEY='dc5_password_recovery_pkce',INVITE_WORKSPACE_KEY='dc5_pending_invite_workspace',INVITE_PASSWORD_SET_KEY='dc5_invite_password_set';
 const S={session:null,user:null,workspaces:[],workspace:null,role:null,folder:null,folders:[],files:[],members:[],shares:[],sharesAvailable:false,audit:[],cleanReport:null,pendingInviteWorkspace:null,view:'overview',loading:false,deleting:false};
 const ESC=document.createElement('span');
-const fmtSize=n=>{n=Number(n)||0;return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'};
+const fmtSize=n=>{n=Number(n)||0;return n<1000?n+' B':n<1000000?(n/1000).toFixed(1)+' KB':n<1000000000?(n/1000000).toFixed(1)+' MB':(n/1000000000).toFixed(2)+' GB'};
 const fmtDate=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
 const validName=n=>typeof n==='string'&&n===n.trim()&&n.length>=1&&n.length<=150&&!/[\\/\x00-\x1f]/.test(n)&&!['.','..'].includes(n);
 const editable=()=>['owner','admin','editor'].includes(S.role);
@@ -138,7 +138,7 @@ async function startSmartClean(){
   const loaded=await pagedTable('dc5_files',{select:'id,workspace_id,folder_id,display_name,storage_path,size_bytes,status,created_at,updated_at',filters:[filter('workspace_id','eq',S.workspace.id)],order:'created_at.asc',pageSize:500,maxRows:5000});
   const files=loaded.rows.filter(f=>['active','trashed'].includes(f.status));if(loaded.truncated)warnings.push('Inventário limitado aos primeiros 5.000 registros; solicite uma análise operacional paginada para acervos maiores.');
   const bySize=new Map();for(const f of files.filter(x=>x.status==='active'&&Number(x.size_bytes)>0)){const n=Number(f.size_bytes);if(!bySize.has(n))bySize.set(n,[]);bySize.get(n).push(f)}
-  const candidateGroups=[...bySize.values()].filter(g=>g.length>1);let plannedFiles=0,plannedBytes=0;const eligible=[];for(const group of candidateGroups){const bytes=group.reduce((n,f)=>n+Number(f.size_bytes),0);if(plannedFiles+group.length<=300&&plannedBytes+bytes<=512*1024*1024){eligible.push(group);plannedFiles+=group.length;plannedBytes+=bytes}else skippedGroups++}
+  const candidateGroups=[...bySize.values()].filter(g=>g.length>1);let plannedFiles=0,plannedBytes=0;const eligible=[];for(const group of candidateGroups){const bytes=group.reduce((n,f)=>n+Number(f.size_bytes),0);if(plannedFiles+group.length<=300&&plannedBytes+bytes<=512*1000*1000){eligible.push(group);plannedFiles+=group.length;plannedBytes+=bytes}else skippedGroups++}
   progress.max=Math.max(1,plannedFiles);status.textContent=`Inventário: ${files.length} arquivos. Preparando hash de ${plannedFiles} itens em grupos de tamanho igual…`;
   for(let gi=0;gi<eligible.length;gi++){
    const group=eligible[gi],local=[];let groupOk=true;
@@ -237,7 +237,7 @@ function legal(which){
   ['2. Objeto e licença','O serviço oferece repositório de arquivos por organização, pastas, perfis de acesso, cotas, links temporários de compartilhamento, registros operacionais e análise Smart Clean. O acesso é concedido conforme o plano, prazo, cota e número de usuários contratados. Recursos, limites, preço, suporte e SLA só são compromissos quando expressamente descritos na proposta ou contrato.'],
   ['3. Contas e permissões','O usuário deve utilizar conta própria e manter suas credenciais protegidas. A autenticação pode ocorrer por Google ou e-mail/senha, conforme configuração do ambiente. A criação de organização é restrita a e-mails autorizados para bootstrap e a proprietários/administradores ativos. O proprietário administra membros e papéis. O cliente responde pela concessão e revisão de acessos.'],
   ['4. Uso permitido e conteúdo','O cliente declara possuir direitos e base legal para armazenar e compartilhar os documentos. É vedado usar o serviço para conteúdo ilícito, violação de direitos, fraude, malware, acesso indevido ou tentativa de contornar controles. O cliente deve limitar os documentos aos dados necessários e orientar seus usuários.'],
-  ['5. Arquivos, cotas e compartilhamento','O limite técnico atual é de até 50 MiB por arquivo e a cota padrão inicial é de 1 GiB por organização, sujeita a configuração e contratação. Links externos exigem e-mail autorizado definido na criação, além de validade e limite de downloads. Ao abrir o link, o destinatário informa o endereço autorizado, recebe um código de 6 dígitos nesse e-mail e só baixa após digitar o código, que vale por 10 minutos e é de uso único. Quem tiver apenas o link, sem acesso à caixa postal autorizada, não consegue baixar. Revogar o link impede novos downloads, mas não apaga cópias já baixadas.'],
+  ['5. Arquivos, cotas e compartilhamento','O limite técnico atual é de até 50 MB por arquivo e a cota padrão inicial é de 1 GB por organização, sujeita a configuração e contratação. Links externos exigem e-mail autorizado definido na criação, além de validade e limite de downloads. Ao abrir o link, o destinatário informa o endereço autorizado, recebe um código de 6 dígitos nesse e-mail e só baixa após digitar o código, que vale por 10 minutos e é de uso único. Quem tiver apenas o link, sem acesso à caixa postal autorizada, não consegue baixar. Revogar o link impede novos downloads, mas não apaga cópias já baixadas.'],
   ['6. Segurança e limitações técnicas','A versão atual utiliza RLS, bucket privado, papéis e função de compartilhamento controlada. Não oferece criptografia ponta a ponta, antivírus/antimalware, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação ou trilha imutável. Smart Clean é somente leitura e não exclui arquivos. O cliente deve manter cópias independentes e não enviar conteúdo de alta sensibilidade antes da homologação e dos controles contratuais aplicáveis.'],
   ['7. Disponibilidade, terceiros e suporte','A operação depende de serviços de hospedagem, autenticação, banco de dados e armazenamento de terceiros. Interrupções, limites e alterações desses provedores podem afetar o serviço. Não há promessa de disponibilidade ou SLA implícito; prazos e níveis de suporte devem ser contratados por escrito.'],
   ['8. Retenção, exportação e encerramento','O cliente deve planejar a exportação de seus documentos antes do encerramento do contrato. A interface atual não disponibiliza exclusão definitiva de arquivos. Prazos de retenção, cópias de segurança, eliminação e tratamento de backups devem ser definidos no contrato e executados mediante procedimento controlado, respeitadas obrigações legais.'],
@@ -256,7 +256,7 @@ function legal(which){
   ['10. Incidentes e contato','Incidentes suspeitos devem ser comunicados imediatamente ao canal contato@limavirtual.com.br, com identificação da organização, período e impacto conhecido. O procedimento de resposta, prazos de comunicação e responsabilidades devem ser formalizados no contrato e no plano de incidentes. Versão preliminar de 26/12/2026; requer revisão jurídica, confirmação dos suboperadores, mecanismos de transferência internacional e dados cadastrais do controlador/operador antes da oferta comercial.']
  ];
  const box=node('div','legal-content');
- box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.8 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
+ box.append(node('p','dialog-help','Dataservice Condutor Enterprise 6.2.9 · '+(which==='terms'?'Termos de Uso':'Política de Privacidade')+' · versão preliminar 26/12/2026'));
  for(const [heading,body] of sections){box.append(node('h3',null,heading),node('p','legal-paragraph',body))}
  box.append(node('p','legal-contact','Contato: contato@limavirtual.com.br'));
  simpleDialog(which==='terms'?'Termos de Uso':'Política de Privacidade',box);

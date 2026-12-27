@@ -1,3 +1,10 @@
+## 6.2.9 — 27/12/2026
+
+### Unidades de tamanho em MB/GB
+- Tela, Termos, manuais e mensagens passam a usar MB/GB.
+- A exibição de tamanhos usa conversão decimal (1 MB = 1.000.000 de bytes; 1 GB = 1.000.000.000 de bytes), e os limites do navegador foram alinhados: upload até 50 MB por arquivo e Smart Clean até 512 MB por análise.
+- Cache do service worker incrementado para a 6.2.9.
+
 ## 6.2.8 — 27/12/2026
 
 ### Contas órfãs de convites antigos destravadas

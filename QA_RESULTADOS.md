@@ -16,7 +16,7 @@
 | Hardening da RPC | Aplicado |
 | Tabelas dc5_* | 6 tabelas com RLS |
 | Bucket dedicado | dataservice-condutor-enterprise, privado |
-| Limite de objeto | 50 MiB |
+| Limite de objeto | 50 MB |
 | Edge Function dc5-share | Ativa, verify_jwt=false com validação interna para operações administrativas |
 | Edge Function dc5-invite | Ativa v4, verify_jwt=false com validação interna de JWT, papel e organização |
 | CORS | Limitado a https://lima-virtual-pro.github.io |
@@ -76,7 +76,7 @@ O GitHub Actions deve concluir a publicação do commit mais recente. O teste vi
 | Download por link de arquivo | **Testado pelo usuário** | O link gerado permitiu baixar o arquivo. |
 | Quantidade/limite de downloads | **Testado pelo usuário** | O controle de quantidade de downloads foi exercitado no ambiente. O comportamento em cenários de expiração e revogação ainda precisa de teste separado. |
 
-Esses resultados foram informados pelo usuário; não foram executados diretamente pelo agente. Não implicam aprovação de upload de 50 MiB, concorrência, expiração, revogação ou isolamento entre organizações.
+Esses resultados foram informados pelo usuário; não foram executados diretamente pelo agente. Não implicam aprovação de upload de 50 MB, concorrência, expiração, revogação ou isolamento entre organizações.
 
 ## 4.1 Gestão de membros por e-mail — patch 6.0.1
 
@@ -170,7 +170,7 @@ O Advisor não apontou novo warning de SECURITY DEFINER para as funções públi
 - [x] Download por link de arquivo — testado pelo usuário.
 - [x] Controle de quantidade/limite de downloads — testado pelo usuário.
 - [x] Recuperação de arquivos da lixeira — testada pelo usuário.
-- [ ] Upload real, limite de 50 MiB, concorrência de cota e recuperação após falha de rede.
+- [ ] Upload real, limite de 50 MB, concorrência de cota e recuperação após falha de rede.
 - [ ] Compartilhamento: validade/expiração, revogação e token expirado (além dos testes de download já reportados).
 - [ ] Smart Clean em acervo fictício e medição de egress/memória.
 - [ ] Teste Android físico e desktop após publicação.

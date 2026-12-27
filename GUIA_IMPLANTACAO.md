@@ -61,8 +61,8 @@ RLS está habilitado. Helpers privilegiados ficam em dc5_private. Não usar serv
 ## 6. Storage e limites
 
 Bucket dataservice-condutor-enterprise é privado.
-- 50 MiB por arquivo.
-- Cota padrão de 1 GiB por organização.
+- 50 MB por arquivo.
+- Cota padrão de 1 GB por organização.
 - Upload passa por reserva e finalização via RPC.
 - Arquivos na lixeira continuam ocupando cota.
 - Exclusão definitiva não está disponível na interface.

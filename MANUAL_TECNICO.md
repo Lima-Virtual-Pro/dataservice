@@ -28,8 +28,8 @@ A solução é uma aplicação web estática/PWA com backend gerenciado pelo Sup
 | URL API | https://xacuawtdrdqjoyxmkykg.supabase.co |
 | Front-end | https://lima-virtual-pro.github.io/dataservice/ |
 | Bucket | dataservice-condutor-enterprise — privado |
-| Limite por arquivo | 50 MiB |
-| Cota inicial por organização | 1 GiB |
+| Limite por arquivo | 50 MB |
+| Cota inicial por organização | 1 GB |
 | Edge Functions | dc5-share (fonte 6.2.0 em `supabase/functions/dc5-share/`; implantação pendente) e dc5-invite v4; ambas validam JWT internamente nas ações administrativas |
 
 O projeto Supabase é compartilhado com outros aplicativos Lima Virtual. Migrações, tabelas e bucket Dataservice usam nomes dedicados. Não alterar configurações globais de Auth, buckets, funções ou políticas de outras aplicações sem análise e autorização específicas.
@@ -91,7 +91,7 @@ Login não equivale a autorização. A conta precisa estar associada a uma organ
 
 ## 6. Pipeline de upload
 
-1. Front-end valida nome e tamanho (máximo 50 MiB).
+1. Front-end valida nome e tamanho (máximo 50 MB).
 2. RPC dc5_reserve_upload valida papel, cota e pasta e cria reserva de metadados/caminho.
 3. Browser envia objeto ao bucket privado com JWT.
 4. RPC dc5_finalize_upload valida objeto e conclui o registro.

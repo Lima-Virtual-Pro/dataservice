@@ -26,7 +26,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - O usuário informou login Google funcional. Criação de organização ainda exige validação E2E em navegador real.
 - A interface recebeu correção de rolagem independente do menu e drawer mobile; publicação mais recente deve ser conferida no GitHub Pages Actions.
 - O usuário confirmou teste de recuperação da lixeira, download por link e controle de quantidade/limite de downloads.
-- Upload de 50 MiB, expiração/revogação, isolamento, criação de organização com JWT real e demais gates continuam pendentes.
+- Upload de 50 MB, expiração/revogação, isolamento, criação de organização com JWT real e demais gates continuam pendentes.
 - O produto permanece em homologação parcial, não liberado para documentos reais.
 - Recuperação de senha e primeiro acesso por convite implementados; envio real de e-mail, template de convite/recuperação, allowlist de redirecionamento e ativação E2E ainda precisam de homologação com contas de teste.
 - A função `dc5-invite` v4 foi implantada no Supabase e validará JWT, papel e organização no servidor; não houve envio de convites durante o QA desta versão.
@@ -52,7 +52,7 @@ Aplicação web para repositório documental privado, multi-organização, equip
 - Gestão de equipe: convite de novo usuário com primeiro acesso e senha criada pelo convidado; associação separada de conta existente; status ativo, bloqueado e convite pendente.
 
 - Organizações e papéis owner/admin/editor/viewer.
-- Upload até 50 MiB por arquivo; cota inicial padrão de 1 GiB por organização.
+- Upload até 50 MB por arquivo; cota inicial padrão de 1 GB por organização.
 - Compartilhamento com e-mail autorizado, validade de 1–168 horas e limite de 1–25 downloads. O e-mail digitado não comprova posse da caixa postal.
 - Exclusão protegida em três etapas: arquivos vão para a Lixeira e podem ser restaurados; pastas só podem ser excluídas quando vazias, com bloqueio se houver arquivos ou subpastas.
 - Smart Clean: até 5.000 registros, 300 candidatos e 512 MB por análise; somente leitura.

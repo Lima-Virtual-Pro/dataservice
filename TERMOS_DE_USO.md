@@ -28,8 +28,8 @@ A criação de organização é restrita a contas incluídas na allowlist de boo
 A licença, prazo, preço, número de usuários, cota de armazenamento, implantação, suporte e serviços adicionais serão definidos na proposta comercial ou contrato. Não existe SLA, disponibilidade garantida, armazenamento ilimitado ou suporte prioritário implícito.
 
 Limites técnicos atuais da versão 6.1:
-- tamanho máximo por arquivo: 50 MiB;
-- cota padrão inicial: 1 GiB por organização, sujeita a ajuste;
+- tamanho máximo por arquivo: 50 MB;
+- cota padrão inicial: 1 GB por organização, sujeita a ajuste;
 - links de compartilhamento: e-mail autorizado obrigatório, validade de 1 a 168 horas e limite de 1 a 25 downloads;
 - Smart Clean: inventário de até 5.000 registros, 300 arquivos candidatos e 512 MB transferidos por análise.
 
