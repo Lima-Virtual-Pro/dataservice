@@ -35,7 +35,7 @@ function namedKey(envName: string): string {
 }
 
 const BUCKET = "dataservice-condutor-enterprise";
-const allowedOrigins = ["https://lima-virtual-pro.github.io"];
+const allowedOrigins = ["https://dataservice.limavirtual.com.br", "https://lima-virtual-pro.github.io"];
 const GENERIC_OTP_MESSAGE =
   "Se o e-mail informado for o autorizado para este link, enviamos um código de 6 dígitos. Ele vale por 10 minutos.";
 const INVALID_CODE_MESSAGE =

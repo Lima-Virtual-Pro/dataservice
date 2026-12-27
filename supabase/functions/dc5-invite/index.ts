@@ -13,8 +13,8 @@ function namedKey(envName: string): string {
 }
 const secret = namedKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const publicKey = namedKey("SUPABASE_PUBLISHABLE_KEYS") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-const allowedOrigins = ["https://lima-virtual-pro.github.io"];
-const siteUrl = "https://lima-virtual-pro.github.io/dataservice/";
+const allowedOrigins = ["https://dataservice.limavirtual.com.br", "https://lima-virtual-pro.github.io"];
+const siteUrl = "https://dataservice.limavirtual.com.br/";
 
 function responseHeaders(origin: string | null): HeadersInit {
   const h: Record<string, string> = {
