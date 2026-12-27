@@ -1,6 +1,6 @@
-# Política de Privacidade — Dataservice Condutor Enterprise 6.1.0
+# Política de Privacidade — Dataservice Condutor Enterprise 6.2.0
 
-**Versão preliminar:** 1.1 · **Data:** 09/12/2026  
+**Versão preliminar:** 1.2 · **Data:** 26/12/2026  
 **Contato de privacidade e suporte:** onsite.limavirtual@gmail.com
 
 > **Aviso de publicação:** esta política descreve a arquitetura atualmente conhecida. Antes da oferta comercial, identificar formalmente controlador, operador, suboperadores, razão social/CNPJ, endereço, encarregado quando aplicável, prazos de retenção e mecanismo de transferência internacional. Revisar juridicamente e alinhar ao contrato e ao tratamento real.
@@ -57,7 +57,7 @@ O projeto Supabase conectado está na região ca-central-1, Canadá. A localiza�
 
 ## 6. Compartilhamento
 
-Dados podem ser processados por provedores necessários à hospedagem, autenticação, banco, armazenamento e entrega de documentos. Dentro de cada organização, usuários com associação ativa acessam dados conforme o papel. Links temporários ficam associados a um e-mail autorizado informado pelo criador. Para solicitar o download, a pessoa que recebeu o link deve digitar o mesmo endereço; a comparação é feita no servidor antes da liberação e do incremento do contador. O sistema não envia e-mail, código ou OTP e não comprova que a pessoa controla a caixa postal. Quem tiver o link e souber o endereço autorizado ainda poderá tentar acessar o documento.
+Dados podem ser processados por provedores necessários à hospedagem, autenticação, banco, armazenamento e entrega de documentos. Dentro de cada organização, usuários com associação ativa acessam dados conforme o papel. Links temporários ficam associados a um e-mail autorizado informado pelo criador. Para baixar, a pessoa que recebeu o link informa esse endereço, recebe um código de 6 dígitos nele e digita o código; a validação é feita no servidor antes da liberação e do incremento do contador, comprovando posse da caixa postal. O código é armazenado apenas como hash, vale por 10 minutos, é de uso único e tentativas/sucesso são auditados sem expor o código. Registros de código são expurgados após 7 dias na emissão de um novo código para o mesmo link.
 
 O e-mail associado é visível na gestão dos compartilhamentos para perfis com permissão. O cliente deve revisar os links, não publicá-los em canais abertos e revogá-los quando necessário. Revogação não remove cópias já baixadas.
 
@@ -81,7 +81,7 @@ Controles atualmente implementados incluem:
 - bucket privado e autorização por organização/papel;
 - validação server-side da criação de organizações;
 - links temporários com token aleatório e hash persistido;
-- validação server-side do e-mail autorizado associado ao link, sem OTP ou comprovação de posse da caixa postal;
+- código OTP por e-mail no download compartilhado, com hash, validade curta, uso único e limite de tentativas/reenvios;
 - streaming de downloads compartilhados sem URL assinada reutilizável;
 - chave publicável no front-end, sem segredo administrativo.
 
@@ -103,4 +103,4 @@ Suspeitas de acesso indevido, exposição de links ou comprometimento de conta d
 
 Esta política poderá ser atualizada para refletir mudanças técnicas, legais ou contratuais. Dúvidas e solicitações: onsite.limavirtual@gmail.com.
 
-**Minuta de 08/12/2026.** A publicação comercial depende de revisão jurídica, confirmação dos papéis de tratamento, inventário final de suboperadores, prazos de retenção, mecanismo de transferência internacional, identificação empresarial e canal formal do encarregado/controlador.
+**Minuta de 26/12/2026.** A publicação comercial depende de revisão jurídica, confirmação dos papéis de tratamento, inventário final de suboperadores, prazos de retenção, mecanismo de transferência internacional, identificação empresarial e canal formal do encarregado/controlador.

@@ -1,6 +1,6 @@
-# Manual Técnico — Dataservice Condutor Enterprise 6.1.0
+# Manual Técnico — Dataservice Condutor Enterprise 6.2.0
 
-**Atualização:** 09/12/2026  
+**Atualização:** 26/12/2026  
 **Repositório:** https://github.com/Lima-Virtual-Pro/dataservice  
 **Aplicação:** https://lima-virtual-pro.github.io/dataservice/  
 **Contato técnico:** onsite.limavirtual@gmail.com
@@ -14,7 +14,7 @@ A solução é uma aplicação web estática/PWA com backend gerenciado pelo Sup
 - **Autenticação:** Supabase Auth, e-mail/senha e Google OAuth Authorization Code + PKCE.
 - **Banco:** PostgreSQL gerenciado pelo Supabase, com tabelas dc5_*, políticas RLS e helpers no schema privado dc5_private.
 - **Arquivos:** Supabase Storage em bucket privado dataservice-condutor-enterprise.
-- **Compartilhamento:** Edge Function dc5-share, que valida sessão para ações administrativas e entrega arquivos públicos por streaming mediante token.
+- **Compartilhamento:** Edge Function dc5-share, que valida sessão para ações administrativas e entrega arquivos por streaming mediante token + e-mail autorizado + código OTP enviado a esse e-mail.
 - **Convites:** Edge Function dc5-invite, que usa Auth Admin no servidor e só cria associação pendente após validar sessão, papel e organização.
 - **Smart Clean:** análise no navegador com SHA-256, somente leitura.
 
@@ -30,7 +30,7 @@ A solução é uma aplicação web estática/PWA com backend gerenciado pelo Sup
 | Bucket | dataservice-condutor-enterprise — privado |
 | Limite por arquivo | 50 MiB |
 | Cota inicial por organização | 1 GiB |
-| Edge Functions | dc5-share v2 e dc5-invite v4 — ativas; dc5-invite valida JWT internamente, papel e organização antes de convidar |
+| Edge Functions | dc5-share (fonte 6.2.0 em `supabase/functions/dc5-share/`; implantação pendente) e dc5-invite v4; ambas validam JWT internamente nas ações administrativas |
 
 O projeto Supabase é compartilhado com outros aplicativos Lima Virtual. Migrações, tabelas e bucket Dataservice usam nomes dedicados. Não alterar configurações globais de Auth, buckets, funções ou políticas de outras aplicações sem análise e autorização específicas.
 
@@ -99,26 +99,29 @@ Login não equivale a autorização. A conta precisa estar associada a uma organ
 
 Downloads autenticados usam endpoint de objeto privado. Itens na lixeira continuam consumindo cota. Arquivos não possuem exclusão definitiva pelo painel. O envio de arquivos à Lixeira exige três etapas (clique inicial, confirmação de nome/localização e digitação de `EXCLUIR`). Pastas possuem ação de exclusão permanente apenas quando vazias; a interface calcula arquivos vinculados e subpastas, bloqueia exclusão em cascata e bloqueia a operação se o inventário estiver truncado. A exclusão de pasta usa a política RLS `dc5_folders_delete`, é protegida pelas chaves estrangeiras `NO ACTION` e dispara o gatilho `dc5_folder_audit`.
 
-## 7. Compartilhamento temporário com e-mail autorizado
+## 7. Compartilhamento temporário com OTP por e-mail (6.2.0)
 
-A Edge Function `dc5-share` (versão 2):
+A Edge Function `dc5-share` (código-fonte versionado em `supabase/functions/dc5-share/index.ts`):
 - limita CORS à origem https://lima-virtual-pro.github.io;
-- valida JWT no próprio handler para ações administrativas;
+- valida JWT no próprio handler para ações administrativas (create, list, revoke); editor gerencia apenas os próprios links, owner/admin todos os da organização;
 - na criação, exige `recipientEmail`, normaliza com trim/lowercase e grava em `dc5_shares.recipient_email`;
 - cria token aleatório de 256 bits e armazena somente SHA-256;
 - limita validade a 1–168 horas e downloads a 1–25;
-- no consumo, exige token e e-mail informado pelo destinatário;
-- chama a RPC atômica `dc5_consume_share(text,text)`, que compara o e-mail normalizado, confirma o membro criador ainda ativo e o arquivo ativo, incrementa o contador sob lock e grava auditoria;
+- em `requestOtp`, gera código de 6 dígitos e chama a RPC `dc5_request_share_otp`, que valida link/e-mail/criador/arquivo, impõe espera de 60 segundos entre envios e no máximo 5 códigos por hora e por link, invalida o código anterior e grava apenas HMAC-SHA256(chave secreta do servidor, hash do token|e-mail|código) em `dc5_share_otps` (RLS habilitada, sem policies, acesso só via service_role);
+- envia o código ao e-mail autorizado por SMTP (`DC5_SMTP_HOST/PORT/USER/PASS`) ou Resend (`RESEND_API_KEY`), sempre com `DC5_MAIL_FROM`, tudo nos segredos da função; sem transporte configurado responde 503 e nada é liberado;
+- a resposta ao visitante é genérica e não confirma se o e-mail informado é o autorizado; código só é enviado ao endereço autorizado;
+- em `consume`, exige token, e-mail e código; a RPC atômica `dc5_consume_share(text,text,text)` confere hash, validade de 10 minutos, uso único e máximo de 5 tentativas (tentativa errada incrementa o contador), confirma criador ativo e arquivo ativo, incrementa o contador de downloads sob lock e grava auditoria;
+- audita `share.otp_requested`, `share.otp_verify_failed` (motivo no detalhe: wrong_code/expired/locked/reused), `share.otp_send_failed`, `share.created`, `share.revoked` e `share.download`, nunca o código;
 - faz streaming do objeto privado sem emitir URL assinada reutilizável;
 - não revela token completo novamente após a criação.
 
-A antiga RPC `dc5_consume_share(text)` foi removida. A nova RPC concede EXECUTE somente a `service_role`; `anon` e `authenticated` não podem chamá-la diretamente. Os dois links antigos que ainda estavam válidos foram revogados; demais registros históricos sem e-mail permanecem inutilizáveis pelo contrato novo.
+A RPC antiga `dc5_consume_share(text,text)` (sem código) é removida pela migração `20261226230000_dataservice_6_2_share_email_otp`: nenhum caminho libera o arquivo só com link + conhecimento do e-mail. As RPCs novas concedem EXECUTE somente a `service_role`.
 
-O front-end solicita o e-mail no momento da criação e apresenta um campo na página pública de download. O navegador envia o valor ao Edge Function, mas a comparação decisiva ocorre no banco, no servidor. E-mail é dado pessoal e fica armazenado associado ao compartilhamento, acessível na listagem somente aos perfis com permissão para administrar links.
+Ordem de ativação: executar a migração, configurar os segredos de envio, implantar a nova `dc5-share` e testar com arquivo fictício. Entre a migração e a implantação, o download compartilhado fica indisponível (falha fechada).
 
-**Limitação de segurança:** não há envio de mensagem, OTP, magic link ou comprovação de posse da caixa postal. A regra confirma apenas que o texto digitado corresponde ao endereço armazenado. Uma pessoa que obtenha o link e conheça o e-mail autorizado ainda pode acessar. Para requisitos de identidade mais fortes, deve-se adicionar OTP ou autenticação do destinatário.
+`verify_jwt=false` continua intencional para permitir as rotas públicas `requestOtp`/`consume`; ações administrativas validam o JWT dentro da função. Não alterar essa configuração sem revisar o fluxo.
 
-`verify_jwt=false` continua intencional para permitir a rota pública de consumo; ações administrativas validam o JWT dentro da função. Não alterar essa configuração sem revisar o fluxo.
+Limitações conhecidas: quem controla a caixa postal autorizada e tem o link baixa o documento (o OTP comprova posse do e-mail, não identidade civil); um terceiro com o link pode disparar envios ao destinatário legítimo dentro dos limites (espera de 60 s, 5/hora), o que pode atrasar um reenvio; se o Storage falhar depois do consumo, o código e um download já foram consumidos e é preciso gerar novo link.
 
 ## 8. Smart Clean 6.0
 

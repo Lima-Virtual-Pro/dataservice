@@ -1,6 +1,6 @@
-# QA — Dataservice Condutor Enterprise 6.1.0 — Lima Redator
+# QA — Dataservice Condutor Enterprise 6.2.0 — Lima Redator
 
-**Atualização:** 09/12/2026  
+**Atualização:** 26/12/2026  
 **Status geral:** homologação funcional ampliada, ainda parcial para produção comercial. Além dos testes SQL da autorização, o usuário confirmou testes do fluxo de restauração da lixeira, download por link de arquivo e controle de quantidade/limite de downloads. Permanecem pendentes os demais testes E2E e gates de segurança, privacidade e operação.
 
 ## 1. Ambiente confirmado
@@ -262,3 +262,16 @@ A funcionalidade está implementada no front-end, mas não deve ser considerada 
 
 Não foi criado usuário Auth de teste nem enviado e-mail nesta atualização. A implantação de código e banco não equivale à homologação completa do fluxo de e-mail.
 
+
+## 4.6 OTP por e-mail no download compartilhado — 6.2.0 (26/12/2026)
+
+| Verificação | Resultado |
+|---|---|
+| Front 6.2.0 em duas etapas (e-mail → código), cache SW novo | **PUBLICADO; conferência no ar registrada na entrega** |
+| Código-fonte completo da dc5-share versionado no repo | **FEITO** (`supabase/functions/dc5-share/index.ts`) |
+| Testes isolados do handler (mocks, sem produção): emissão, genérico p/ e-mail errado, código errado/expirado/reusado/bloqueado, reenvio limitado, hash sem código em texto puro, create/list/revoke com papéis | **PASSOU** (ver pacote de entrega otp-v620) |
+| Migração `20261226230000_dataservice_6_2_share_email_otp` no banco | **PENDENTE — execução do responsável** |
+| Segredos de envio (SMTP ou Resend) + implantação da nova dc5-share | **PENDENTE — responsável; manter verify_jwt=false** |
+| E2E real: receber código, baixar, reusar, expirar, reenviar | **PENDENTE** |
+
+Até a migração + implantação, o download compartilhado responde erro explícito (falha fechada); nenhum caminho antigo libera arquivo sem código após a migração.

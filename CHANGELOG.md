@@ -1,3 +1,14 @@
+## 6.2.0 — 26/12/2026
+
+### OTP por e-mail no download compartilhado
+- O download por link agora exige, além do token e do e-mail autorizado, um código de 6 dígitos enviado a esse e-mail, comprovando posse da caixa postal.
+- Código com validade de 10 minutos, uso único, máximo de 5 tentativas, reenvio com espera de 60 segundos e no máximo 5 códigos por hora e por link; somente o hash HMAC é gravado (`dc5_share_otps`, RLS sem policies).
+- A resposta ao visitante é genérica e não confirma se o e-mail informado é o autorizado; tentativas e sucesso são auditados sem expor o código (`share.otp_requested`, `share.otp_verify_failed`, `share.download`).
+- A RPC de consumo sem código foi removida: nenhum caminho antigo libera o arquivo sem OTP.
+- O código-fonte completo da Edge Function `dc5-share` passa a ser versionado em `supabase/functions/dc5-share/index.ts` (ações create/list/revoke/requestOtp/consume), com envio por SMTP (`DC5_SMTP_*`) ou Resend (`RESEND_API_KEY`), sempre com `DC5_MAIL_FROM` nos segredos da função.
+- Correções do Lote 1 incorporadas: CSV protegido contra fórmula no Excel e versão consistente nos Termos/Privacidade internos.
+- **Ativação pendente do responsável:** executar a migração `20261226230000_dataservice_6_2_share_email_otp`, configurar os segredos de envio e implantar a nova `dc5-share` (mantendo `verify_jwt=false`); até lá, o download compartilhado fica indisponível de forma explícita (falha fechada). E2E com e-mail real pendente.
+
 ## 6.1.0 — 09/12/2026
 
 ### Convites de equipe e primeiro acesso

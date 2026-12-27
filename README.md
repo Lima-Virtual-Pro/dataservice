@@ -1,15 +1,15 @@
-# DATASERVICE CONDUTOR — ENTERPRISE 6.1.0
+# DATASERVICE CONDUTOR — ENTERPRISE 6.2.0
 
 Aplicação web para repositório documental privado, multi-organização, equipes, cotas, pastas, compartilhamento temporário, auditoria operacional e análise Smart Clean somente leitura.
 
-## Estado da implantação — 09/12/2026
+## Estado da implantação — 26/12/2026
 
 - Supabase Lima Redator conectado: xacuawtdrdqjoyxmkykg, região ca-central-1 (Canadá).
 - Seis tabelas dc5_* com RLS e schema interno dc5_private.
 - Bucket privado dedicado dataservice-condutor-enterprise.
-- Edge Function dc5-share v2 ativa; CORS restrito ao domínio GitHub Pages.
-- Compartilhamentos 6.0.2: e-mail autorizado obrigatório, armazenado normalizado e comparado no servidor antes do download; sem OTP e sem envio de e-mail.
-- RPC antiga de consumo sem e-mail removida; RPC nova restrita a service_role. Os dois links legados ainda utilizáveis foram revogados.
+- Edge Function dc5-share: código-fonte 6.2.0 versionado em `supabase/functions/dc5-share/`; CORS restrito ao domínio GitHub Pages. Implantação da nova versão e migração OTP pendentes do responsável (ver CHANGELOG 6.2.0).
+- Compartilhamentos 6.2.0: e-mail autorizado obrigatório e código OTP de 6 dígitos enviado a esse endereço (10 minutos, uso único, 5 tentativas, reenvio limitado); somente o hash do código é gravado.
+- RPCs de consumo/emissão de OTP restritas a service_role; a RPC de consumo sem código foi removida na migração 6.2.0.
 - Login Google com PKCE implementado, além de e-mail/senha.
 - Recuperação de senha por e-mail com PKCE S256, troca de código no retorno e atualização autenticada da senha; não utiliza service_role nem altera configurações globais de Auth.
 - Allowlist privada do primeiro proprietário configurada para onsite.limavirtual@gmail.com.

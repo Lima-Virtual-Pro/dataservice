@@ -1,6 +1,6 @@
-# Termos de Uso — Dataservice Condutor Enterprise 6.1.0
+# Termos de Uso — Dataservice Condutor Enterprise 6.2.0
 
-**Versão preliminar:** 1.1 · **Data:** 09/12/2026  
+**Versão preliminar:** 1.2 · **Data:** 26/12/2026  
 **Canal de contato:** onsite.limavirtual@gmail.com
 
 > **Aviso de publicação:** este texto é uma minuta operacional. Antes de comercializar, completar a identificação jurídica do fornecedor (razão social, CNPJ, endereço e representante), revisar com advogado, definir foro e anexar a proposta comercial/DPA. Não utilizar como contrato final sem essa validação.
@@ -50,7 +50,7 @@ O cliente deve classificar os documentos, limitar os dados ao mínimo necessári
 
 O serviço armazena documentos no bucket privado e metadados no banco. O cliente deve manter cópias independentes dos documentos e verificar suas obrigações de retenção.
 
-Links externos são vinculados a um e-mail autorizado escolhido pelo usuário que cria o compartilhamento. Ao abrir o link, o destinatário deve digitar o mesmo endereço; a validação é realizada no servidor antes do download. O sistema não envia e-mail, código ou OTP e não comprova a posse da caixa postal. Quem tiver o link e conhecer o e-mail autorizado ainda poderá tentar acessar o documento. A revogação impede novos downloads, mas não apaga cópias já baixadas. O cliente é responsável por escolher prazo, limite, e-mail e canal de envio apropriados.
+Links externos são vinculados a um e-mail autorizado escolhido pelo usuário que cria o compartilhamento. Ao abrir o link, o destinatário informa esse endereço, recebe um código de 6 dígitos nele e só baixa o documento após digitar o código, que vale por 10 minutos e é de uso único. Quem tiver apenas o link, sem acesso à caixa postal autorizada, não consegue baixar. A revogação impede novos downloads, mas não apaga cópias já baixadas. O cliente é responsável por escolher prazo, limite, e-mail e canal de envio apropriados.
 
 ## 7. Smart Clean
 
@@ -58,7 +58,7 @@ Smart Clean é uma ferramenta de análise somente leitura. Pode identificar dupl
 
 ## 8. Segurança e limitações
 
-A versão 6.0.4 utiliza autenticação Supabase, papéis, políticas RLS, bucket privado e links com token controlado. Não possui criptografia ponta a ponta, antivírus/antimalware incorporado, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação, DLP ou auditoria imutável.
+A versão 6.2.0 utiliza autenticação Supabase, papéis, políticas RLS, bucket privado e links com token controlado. Não possui criptografia ponta a ponta, antivírus/antimalware incorporado, histórico de versões documentais, OCR, assinatura digital, workflow de aprovação, DLP ou auditoria imutável.
 
 O cliente não deve inserir dados de alta sensibilidade até concluir a homologação, avaliação de riscos, contratos e controles adicionais exigidos pelo seu contexto.
 
@@ -88,4 +88,4 @@ O acesso poderá ser suspenso diante de risco de segurança, uso ilícito, viola
 
 Alterações relevantes serão comunicadas pelo canal contratual ou pela aplicação. Solicitações, dúvidas e suporte: onsite.limavirtual@gmail.com.
 
-**Minuta de 08/12/2026.** A versão comercial final depende de revisão jurídica, identificação empresarial completa, definição de preços e SLA, contrato de tratamento de dados, mecanismo de transferência internacional e procedimento de encerramento/exportação.
+**Minuta de 26/12/2026.** A versão comercial final depende de revisão jurídica, identificação empresarial completa, definição de preços e SLA, contrato de tratamento de dados, mecanismo de transferência internacional e procedimento de encerramento/exportação.
