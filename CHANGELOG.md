@@ -1,3 +1,10 @@
+## 6.2.5 — 27/12/2026
+
+### Primeiro acesso pelo convite não cai mais no login comum
+- Retorno de link de convite inválido, expirado ou já usado (erro no hash, sem `type=invite`) agora mostra mensagem clara e persistente na tela de login, orientando reenvio do convite ou “Esqueci minha senha”, em vez de cair silenciosamente no login.
+- A pré-checagem da associação pendente deixou de bloquear a tela de criar senha (a RLS pode ocultar a linha pendente do próprio convidado); quem valida o convite é a RPC de aceitação após a senha criada. Se a aceitação falhar, a senha fica criada e a tela orienta entrar e pedir a associação ao administrador.
+- Cache do service worker incrementado para a 6.2.5. Sem alterações de Edge Functions, SQL ou segredos.
+
 ## 6.2.4 — 27/12/2026
 
 ### Convite enviado pela própria função (dc5-invite)
