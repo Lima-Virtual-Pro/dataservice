@@ -1,5 +1,10 @@
 ## 6.2.4 — 27/12/2026
 
+### Convite enviado pela própria função (dc5-invite)
+- O link de convite passa a ser gerado via Auth Admin `generate_link` (type=invite) e enviado pela `dc5-invite` via SMTP com os segredos `DC5_SMTP_*` (remetente institucional), sem depender do e-mail global do Auth do projeto compartilhado.
+- Falha de envio vira erro visível e a associação pendente só é gravada após o SMTP aceitar a mensagem; reenvio de convite pendente gera link novo. O link nunca é registrado em log nem devolvido na resposta.
+- Deploy: workflow `deploy-dc5-invite.yml`. Sem alterações de front, SQL ou segredos.
+
 ### Linguagem simples nas telas
 - Removido o aviso técnico da tela de login; a orientação passa a ser apenas entrar com conta habilitada ou aceitar convite.
 - Mensagens de erro e telas internas sem nomes de infraestrutura (Supabase, config.js, RLS), substituídos por texto simples para o usuário. Termos e Privacidade mantêm a identificação dos provedores, por transparência.
